@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowUpRight01Icon, Download04Icon, FavouriteIcon, Search01Icon } from '@hugeicons/core-free-icons';
-import { Icon } from './icon';
+import { Icon } from './glyph';
 import { signIn } from 'next-auth/react';
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';

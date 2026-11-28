@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowDown01Icon, ArrowRight02Icon, Cursor01Icon, Download04Icon, FileCodeIcon, PaintBoardIcon } from '@hugeicons/core-free-icons';
-import { Icon } from './components/icon';
+import { Icon } from './components/glyph';
 import { getCatalog } from './lib/catalog';
 import { ThemeGallery } from './components/theme-gallery';
 import { NightPond } from './components/night-pond';

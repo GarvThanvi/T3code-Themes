@@ -237,8 +237,23 @@ const slots = [
   { el: `${viewport}:has(${groupSpan(3)})::after`, when: `${viewport}:has(${groupSpan(3)}`, close: ')::after', active: `${area}:active > [data-assistant-citation-viewport]:has(${groupSpan(3)})::after`, n: 3 },
 ];
 const providers = ['claude', 'openai', 'gemini', 'opencode'];
-const mainProvider = p => `${area}:has([data-chat-provider-model-picker]:not([data-side-chat-pane] *)[aria-label*="${p}" i])::before`;
-const subProvider = (slot, p) => `${slot.when} [data-provider-kind="${p}"]${slot.close}`;
+// How T3 Code shows a provider: the picker's model name and the provider logo,
+// whose color class, inline style or SVG identifies it (the same hooks Koi pond uses).
+const GEMINI_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAQAElEQVR4nOx9CbhsVXXmWvucqst7AmpQwDmoDUgQpTtGmcRIBEHhAwxEMRpCjEOa2NoK7/';
+const logo = {
+  claude: ':is([data-provider-kind="claude"], [class*="text-[#d97757]"], [style*="#d97757" i])',
+  gemini: `:is([data-provider-kind="gemini"], [class*="text-[#5b87bf]"], [style*="#5b87bf" i], img[src*="gemini" i], svg[viewBox="0 0 128 128"] image[href^="${GEMINI_PNG}"])`,
+  opencode: ':is([data-provider-kind="opencode"], svg[viewBox="0 0 32 40"] path[d^="M24 8H8V32H24V8Z"])',
+};
+const modelNames = { claude: ['claude', 'opus', 'sonnet', 'haiku'], gemini: ['gemini'], opencode: ['opencode'] };
+const picker = '[data-chat-provider-model-picker]:not([data-side-chat-pane] *)';
+const pickerIs = p => [`${picker}:is(${modelNames[p].map(name => `[aria-label*="${name}" i]`).join(', ')})`, `${picker} ${logo[p]}`];
+// The picker lives in the composer, beside the conversation area, so match through the shared canvas.
+const mainProvider = p => pickerIs(p).flatMap(match => [
+  `${area}:has(${match})::before`,
+  `[data-chat-canvas]:has(> [data-workspace-area="composer"] ${match}) > ${area}::before`,
+]).join(',\n');
+const subProvider = (slot, p) => `${slot.when} ${logo[p]}${slot.close}`;
 
 function sprite(name, s) {
   return `--${name}-mask: url("${s.url}"); --${name}-w: ${s.w}px; --${name}-h: ${s.h}px; --${name}-frames: ${s.frames - 1};`;

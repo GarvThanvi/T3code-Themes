@@ -471,8 +471,9 @@ async function testBlockworks(browser) {
       const aura = getComputedStyle(el, '::before');
       const decorationHeight = Math.max(parseFloat(icon.height), parseFloat(aura.height));
       const top = el.getBoundingClientRect().top - decorationHeight;
-      const timeline = el.ownerDocument.querySelector('.preview-messages');
-      return top - timeline.getBoundingClientRect().bottom;
+      // The timeline runs behind the composer, as in T3 Code, so clear its last row.
+      const rows = el.ownerDocument.querySelectorAll('.preview-messages [data-timeline-row-kind]');
+      return top - rows[rows.length - 1].getBoundingClientRect().bottom;
     });
     assert.ok(clearance > 0, `The buddy and its effects should clear the conversation at ${width}px, got ${clearance}px`);
   }

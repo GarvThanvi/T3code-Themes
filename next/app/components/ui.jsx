@@ -3,7 +3,7 @@
 import * as Slider from '@radix-ui/react-slider';
 import * as Switch from '@radix-ui/react-switch';
 import { Download04Icon, Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons';
-import { Icon as Glyph } from './icon';
+import { Icon as Glyph } from './glyph';
 import { motion } from 'motion/react';
 import { useId } from 'react';
 import { button, cn } from '../lib/cn';

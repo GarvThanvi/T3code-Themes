@@ -1,7 +1,7 @@
 'use client';
 
 import { Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons';
-import { Icon } from './icon';
+import { Icon } from './glyph';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';

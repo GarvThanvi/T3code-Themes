@@ -1,7 +1,8 @@
 'use client';
 
-import { ArrowExpand01Icon, ArrowRight01Icon, Cancel01Icon, RotateLeft01Icon, Search01Icon, SidebarLeftIcon, Upload04Icon } from '@hugeicons/core-free-icons';
-import { Icon } from './icon';
+import { ArrowExpand01Icon, ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon, RotateLeft01Icon, Search01Icon, SidebarRightIcon, Upload04Icon } from '@hugeicons/core-free-icons';
+import Link from 'next/link';
+import { Icon } from './glyph';
 import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { minecraftMobs, pondProviders, themes } from '../themes';
@@ -88,14 +89,14 @@ function configureTheme(base, values, slug) {
 const paletteFields = {
   canvas: 'Workspace background', text: 'Main text', textMuted: 'Muted text',
   sidebar: 'Sidebar background', sidebarForeground: 'Sidebar text', sidebarMutedForeground: 'Sidebar muted text',
-  sidebarRowSelected: 'Selected thread', toolbar: 'Toolbar background', toolbarForeground: 'Toolbar text',
+  sidebarRowActive: 'Current thread', messageAction: 'Send button', messageActionForeground: 'Send icon', toolbar: 'Toolbar background', toolbarForeground: 'Toolbar text',
   surfaceRaised: 'Composer background', messageSurface: 'Message background', messageForeground: 'Message text',
   accent: 'Accent', accentForeground: 'Accent text', border: 'Borders',
 };
 const paletteGroups = {
   Workspace: ['canvas', 'text', 'textMuted', 'border'],
-  Sidebar: ['sidebar', 'sidebarForeground', 'sidebarMutedForeground', 'sidebarRowSelected'],
-  'Chat and composer': ['surfaceRaised', 'messageSurface', 'messageForeground'],
+  Sidebar: ['sidebar', 'sidebarForeground', 'sidebarMutedForeground', 'sidebarRowActive'],
+  'Chat and composer': ['surfaceRaised', 'messageSurface', 'messageForeground', 'messageAction', 'messageActionForeground'],
   Toolbar: ['toolbar', 'toolbarForeground'],
   Accent: ['accent', 'accentForeground'],
 };
@@ -104,7 +105,7 @@ const surfaceRules = {
   canvas: ['[data-chat-canvas]', 'background-color'],
   sidebar: ['[data-slot="sidebar"]', 'background-color'],
   sidebarForeground: ['[data-slot="sidebar"]', 'color'],
-  sidebarRowSelected: ['[data-sidebar-row][aria-current="page"]', 'background-color'],
+  sidebarRowActive: ['[data-sidebar-row][aria-current="page"]', 'background-color'],
   toolbar: ['[data-chat-header]', 'background-color'],
   toolbarForeground: ['[data-chat-header]', 'color'],
   surfaceRaised: ['[data-chat-composer-main-surface]', 'background-color'],
@@ -122,8 +123,12 @@ function applyPalette(config, edited) {
       const root = mode === 'dark' ? ':root.dark' : ':root:not(.dark)';
       return `${root} ${selector} { ${property}: ${color} !important; }`;
     }));
+  // T3 Code reads the theme's own appearance from `colors` and ignores that variant,
+  // so edits to it go into `colors` as well.
+  const own = config.appearance === 'light' ? 'light' : 'dark';
   return {
     ...config,
+    colors: { ...config.colors, ...edited[own] },
     variants: {
       ...config.variants,
       light: { ...config.variants?.light, ...edited.light },
@@ -400,20 +405,28 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
       className={cn('studio mx-auto w-full max-w-[1480px] px-4 pb-12 sm:px-6',
         '[--preview-height:clamp(440px,calc(100svh-210px),820px)] max-[899px]:[--preview-height:max(310px,50svh)] max-[500px]:[--preview-height:max(302px,43svh)]',
         !editing && 'max-[899px]:[--preview-height:max(390px,72svh)] max-[500px]:[--preview-height:max(390px,72svh)]')}>
-      <header className="studio-intro flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pb-5 pt-6 sm:pt-8">
+      <header className="studio-intro flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pb-5 pt-5 sm:pt-7">
         <div className="min-w-0">
-          <p className={eyebrow}>Theme studio</p>
-          <h1 className="mt-1.5 text-[28px] font-semibold leading-tight tracking-[-0.04em] sm:text-[34px]">{imported?.name || theme.name}</h1>
-          {!imported && theme.author && <p className="theme-byline mt-1 text-[13px] text-muted">
+          <Link href="/" className="group inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink">
+            <Icon icon={ArrowLeft01Icon} size={13} className="transition-transform duration-200 ease-out-strong group-hover:-translate-x-0.5" /> Collection
+          </Link>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.04em] sm:text-[34px]">{imported?.name || theme.name}</h1>
+            {!imported && theme.tags && <div className="flex flex-wrap gap-1">
+              {theme.tags.map(tag => <span key={tag} className="rounded-md border border-line bg-surface-2 px-2 py-0.5 font-mono text-[11px] text-muted">{tag}</span>)}
+            </div>}
+          </div>
+          {!imported && theme.author && <p className="theme-byline mt-1.5 flex items-center gap-1.5 text-[13px] text-muted">
+            {theme.github && <img src={`https://github.com/${theme.github.split('github.com/')[1]}.png?size=40`} alt="" width={18} height={18} className="size-[18px] rounded-full border border-line bg-surface-2" />}
             By {theme.github ? <a href={theme.github} className="font-medium text-ink-2 underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current">{theme.author}</a> : theme.author}
             {theme.website && <> · <a href={theme.website} className="underline decoration-transparent underline-offset-4 hover:decoration-current">Website</a></>}
           </p>}
         </div>
         <div className="studio-header-actions flex flex-wrap items-center gap-2">
           <input type="file" accept=".json,application/json" ref={fileInput} onChange={importTheme} aria-label="Import theme file" hidden />
-          <button type="button" className={button({ className: 'open-theme max-[500px]:px-3 max-[500px]:text-[13px]' })} onClick={() => fileInput.current.click()}><Icon icon={Upload04Icon} size={15} aria-hidden="true" /> Import JSON</button>
+          <button type="button" className={button({ className: 'open-theme max-[500px]:px-3 max-[500px]:text-[13px]' })} onClick={() => fileInput.current.click()}><Icon icon={Upload04Icon} size={15} /> Import JSON</button>
           <button type="button" className={button({ className: 'open-theme max-[500px]:px-3 max-[500px]:text-[13px]' })} aria-expanded={editing} aria-controls="customize" onClick={() => setEditing(current => !current)}>
-            {editing ? <Icon icon={ArrowExpand01Icon} size={15} aria-hidden="true" /> : <Icon icon={SidebarLeftIcon} size={15} aria-hidden="true" />}
+            <Icon icon={editing ? ArrowExpand01Icon : SidebarRightIcon} size={15} />
             {editing ? 'Full preview' : 'Customize'}
           </button>
           <a className={button({ variant: 'ghost', className: 'install-link max-[500px]:px-3 max-[500px]:text-[13px]' })} href="#install">Install</a>
@@ -422,18 +435,18 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
       </header>
 
       {importStatus && <p className="import-status mb-3 text-sm text-muted" role="status">{importStatus}</p>}
-      <div className={cn('studio-workspace grid items-start overflow-clip rounded-2xl border border-line bg-surface shadow-card', editing && 'min-[900px]:grid-cols-[300px_minmax(0,1fr)]')}
+      <div className={cn('studio-workspace grid items-start gap-4', editing && 'min-[900px]:grid-cols-[minmax(0,1fr)_320px]')}
         data-editing={editing || undefined}>
-        <section className={cn('studio-stage min-w-0', editing && 'max-[899px]:sticky max-[899px]:top-[var(--header-h)] max-[899px]:z-[4] max-[899px]:bg-surface min-[900px]:col-start-2 min-[900px]:row-start-1')}
+        <section className={cn('studio-stage min-w-0 overflow-clip rounded-2xl border border-line-strong bg-surface shadow-[0_24px_60px_-30px_#000]', editing && 'max-[899px]:sticky max-[899px]:top-[var(--header-h)] max-[899px]:z-[4]')}
           aria-label={theme.name + ' preview'}>
           <ThemePreview slug={slug} theme={theme} config={configured} error={error && !imported} appearance={appearance} onAppearanceChange={setAppearance} studio parent={parent} agents={agents} activity={activity} mob={values.mob}
             reasoning={isMinecraft ? reasoning : undefined}
             onMobChange={isMinecraft && sameTheme ? mob => updateValue('mob', mob) : undefined} />
         </section>
 
-        <aside className="studio-sidebar flex min-w-0 flex-col max-[899px]:border-t max-[899px]:border-line min-[900px]:col-start-1 min-[900px]:row-start-1 min-[900px]:h-[calc(var(--preview-height)+44px)] min-[900px]:border-r min-[900px]:border-line"
+        <aside className="studio-sidebar flex min-w-0 flex-col overflow-clip rounded-2xl border border-line bg-surface min-[900px]:h-[calc(var(--preview-height)+46px)]"
           id="customize" aria-label="Theme controls" hidden={!editing}>
-          <div className="editor-bar flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-1.5 max-[899px]:sticky max-[899px]:top-[calc(var(--header-h)+var(--preview-height)+44px)] max-[899px]:z-[3]">
+          <div className="editor-bar flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-2 max-[899px]:sticky max-[899px]:top-[calc(var(--header-h)+var(--preview-height)+46px)] max-[899px]:z-[3]">
             <div className="editor-panels flex items-center gap-0.5" role="group" aria-label="Theme settings">
               {panels.map(([id, label]) => (
                 <button type="button" key={id} aria-controls={`theme-${id}`} aria-pressed={id === activePanel} className={panelButton(id === activePanel)} onClick={() => {

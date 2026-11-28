@@ -252,8 +252,8 @@ async function main() {
             const badge = el.getBoundingClientRect();
             const timeline = el.ownerDocument.querySelector('.preview-messages').getBoundingClientRect();
             const composer = el.ownerDocument.querySelector('.composer').getBoundingClientRect();
-            return badge.top >= timeline.bottom && badge.bottom <= composer.top;
-          }), 'Koi agent status sits between the conversation and composer at ' + width + 'px');
+            return badge.top >= timeline.top && badge.bottom <= composer.top;
+          }), 'Koi agent status sits in the conversation, above the composer, at ' + width + 'px');
         }
         await page.getByRole('radio', { name: 'Light', exact: true }).check();
         await preview.locator('html:not(.dark)').waitFor({ state: 'attached' });

@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowUpRight01Icon, GitPullRequestIcon } from '@hugeicons/core-free-icons';
-import { Icon } from '../components/icon';
+import { Icon } from '../components/glyph';
 import { signIn } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
