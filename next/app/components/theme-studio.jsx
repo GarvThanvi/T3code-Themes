@@ -11,6 +11,7 @@ import { DownloadAction, RangeField, SwitchField } from './ui';
 import { previewColors } from '../lib/preview-colors';
 import { validateTheme } from '../lib/theme-format.mjs';
 import { button, cn, eyebrow } from '../lib/cn';
+import { ColorPicker, ColorPickerArea, ColorPickerContent, ColorPickerEyeDropper, ColorPickerHexInput, ColorPickerHue, ColorPickerSwatch, ColorPickerTrigger } from '@/components/motion/color-picker';
 
 const agentLimit = 3;
 const backgrounds = [['dark', 'Dark base'], ['light', 'Light base']];
@@ -151,13 +152,15 @@ const chipClass = button({ variant: 'secondary', size: 'sm', className: 'open-th
 
 function ColorField({ name, label, value, draft, onSwatch, onHex, onCommit }) {
   const invalid = draft != null && !/^#?[\da-f]{6}$/i.test(draft);
+  const hexId = name + '-hex';
 
   return (
     <div className="color-setting grid min-h-10 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2" data-color-appearance={name}>
-      <label htmlFor={name + '-swatch'} className="truncate text-[13px] text-ink-2">{label}</label>
-      <input id={name + '-swatch'} name={name} type="color" value={swatchValue(value)} onChange={event => onSwatch(name, event.target.value)}
-        className="h-8 w-8 cursor-pointer rounded-lg border border-line bg-surface p-[3px] transition-transform duration-150 ease-out-strong hover:scale-105 active:scale-95 max-[500px]:h-10 max-[500px]:w-10 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-[5px] [&::-webkit-color-swatch]:border-0 [&::-moz-color-swatch]:rounded-[5px] [&::-moz-color-swatch]:border-0" />
+      <label htmlFor={hexId} className="truncate text-[13px] text-ink-2">{label}</label>
+      {/* The picker is beUI's; a hidden native input keeps the value in the form. */}
+      <input name={name} type="color" value={swatchValue(value)} onChange={event => onSwatch(name, event.target.value)} tabIndex={-1} aria-hidden="true" className="sr-only" />
       <input
+        id={hexId}
         type="text"
         aria-label={label + ' hex'}
         aria-describedby={name + '-error'}
@@ -170,6 +173,20 @@ function ColorField({ name, label, value, draft, onSwatch, onHex, onCommit }) {
         onBlur={() => { if (!invalid) onCommit(name); }}
         className="h-8 w-[78px] rounded-lg border border-line bg-surface-2 px-2 font-mono text-xs uppercase text-ink outline-none transition-colors focus-visible:border-accent aria-invalid:border-red-500 max-[500px]:h-10"
       />
+      <ColorPicker value={swatchValue(value)} alpha={false} aria-label={label} onValueChange={hex => onSwatch(name, hex.slice(0, 7).toLowerCase())}>
+        <ColorPickerTrigger className="size-8 max-[500px]:size-10" />
+        <ColorPickerContent aria-label={label} align="end" className="w-[256px]">
+          <ColorPickerArea />
+          <div className="flex items-center gap-3">
+            <ColorPickerEyeDropper />
+            <div className="flex flex-1 flex-col gap-3"><ColorPickerHue /></div>
+          </div>
+          <div className="flex items-start gap-1.5">
+            <ColorPickerHexInput />
+            <ColorPickerSwatch />
+          </div>
+        </ColorPickerContent>
+      </ColorPicker>
       <p className="hex-error col-span-full text-xs text-red-500 empty:hidden" id={name + '-error'} aria-live="polite">{invalid ? 'Enter 6 hex digits, like #E8EDE9.' : ''}</p>
     </div>
   );
@@ -232,13 +249,14 @@ function InstallInstructions({ name }) {
     <>Open the JSON and select <strong className="font-medium text-ink">{name}</strong> in the theme picker.</>,
   ];
   return (
-    <section id="install" className="studio-note mt-10 border-t border-line pt-8" aria-labelledby="install-title">
+    <section id="install" popover="auto" aria-labelledby="install-title"
+      className="studio-note m-auto w-[min(520px,calc(100%-2rem))] rounded-2xl border border-line-strong bg-surface p-6 text-ink shadow-[0_30px_80px_-20px_#000] [&:popover-open]:animate-rise">
       <p className={eyebrow}>Install</p>
       <h2 id="install-title" className="mt-2 text-xl font-semibold tracking-[-0.03em]">Install {name}</h2>
-      <ol className="mt-5 grid list-none gap-3 p-0 md:grid-cols-3">
+      <ol className="mt-5 grid list-none gap-2.5 p-0">
         {steps.map((step, index) => (
-          <li key={index} className="m-0 flex gap-3 rounded-2xl border border-line bg-surface p-4 text-sm leading-relaxed text-muted shadow-card">
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-2 font-mono text-[11px] text-ink-2">{index + 1}</span>
+          <li key={index} className="m-0 flex gap-3 rounded-xl border border-line bg-surface-2/60 p-3.5 text-sm leading-relaxed text-muted">
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-3 font-mono text-[11px] text-ink-2">{index + 1}</span>
             <span>{step}</span>
           </li>
         ))}
@@ -404,25 +422,27 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
 
   return (
     <main id="main" data-studio={slug}
-      className={cn('studio mx-auto w-full max-w-[1480px] px-4 pb-12 sm:px-6',
-        '[--preview-height:clamp(440px,calc(100svh-210px),820px)] max-[899px]:[--preview-height:max(310px,50svh)] max-[500px]:[--preview-height:max(302px,43svh)]',
+      className={cn('studio mx-auto w-full max-w-[1480px] px-4 pb-10 sm:px-6 min-[900px]:pb-4',
+        // On desktop the whole studio fits the window: header, title row, then the workspace.
+        '[--preview-height:max(380px,calc(100dvh-var(--header-h)-76px-16px-48px))] max-[899px]:[--preview-height:max(310px,50svh)] max-[500px]:[--preview-height:max(302px,43svh)]',
         !editing && 'max-[899px]:[--preview-height:max(390px,72svh)] max-[500px]:[--preview-height:max(390px,72svh)]')}>
-      <header className="studio-intro flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pb-5 pt-5 sm:pt-7">
+      <header className="studio-intro flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-4 pt-4 min-[900px]:h-[76px] min-[900px]:flex-nowrap min-[900px]:pb-3 min-[900px]:pt-2">
         <div className="min-w-0">
           <Link href="/" className="group inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink">
             <Icon icon={ArrowLeft01Icon} size={13} className="transition-transform duration-200 ease-out-strong group-hover:-translate-x-0.5" /> Collection
           </Link>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.04em] sm:text-[34px]">{imported?.name || theme.name}</h1>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.04em] sm:text-[30px]">{imported?.name || theme.name}</h1>
             {!imported && theme.tags && <div className="flex flex-wrap gap-1">
               {theme.tags.map(tag => <span key={tag} className="rounded-md border border-line bg-surface-2 px-2 py-0.5 font-mono text-[11px] text-muted">{tag}</span>)}
             </div>}
-          </div>
-          {!imported && theme.author && <p className="theme-byline mt-1.5 flex items-center gap-1.5 text-[13px] text-muted">
+            {!imported && theme.author && <p className="theme-byline flex items-center gap-1.5 text-[13px] text-muted">
             {theme.github && <img src={`https://github.com/${theme.github.split('github.com/')[1]}.png?size=40`} alt="" width={18} height={18} className="size-[18px] rounded-full border border-line bg-surface-2" />}
             By {theme.github ? <a href={theme.github} className="font-medium text-ink-2 underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current">{theme.author}</a> : theme.author}
             {theme.website && <> · <a href={theme.website} className="underline decoration-transparent underline-offset-4 hover:decoration-current">Website</a></>}
           </p>}
+          </div>
+
         </div>
         <div className="studio-header-actions flex flex-wrap items-center gap-2">
           <input type="file" accept=".json,application/json" ref={fileInput} onChange={importTheme} aria-label="Import theme file" hidden />
@@ -431,7 +451,8 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
             <Icon icon={editing ? ArrowExpand01Icon : SidebarRightIcon} size={15} />
             {editing ? 'Full preview' : 'Customize'}
           </button>
-          <a className={button({ variant: 'ghost', className: 'install-link max-[500px]:px-3 max-[500px]:text-[13px]' })} href="#install">Install</a>
+          <a className={button({ variant: 'ghost', className: 'install-link max-[500px]:px-3 max-[500px]:text-[13px]' })} href="#install"
+            onClick={event => { const sheet = document.getElementById('install'); if (sheet?.showPopover) { event.preventDefault(); sheet.showPopover(); } }}>Install</a>
           {base && <DownloadAction form="theme-settings" disabled={invalid} />}
         </div>
       </header>
@@ -446,7 +467,7 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
             onMobChange={isMinecraft && sameTheme ? mob => updateValue('mob', mob) : undefined} />
         </section>
 
-        <aside className="studio-sidebar flex min-w-0 flex-col overflow-clip rounded-2xl border border-line bg-surface min-[900px]:h-[calc(var(--preview-height)+46px)]"
+        <aside className="studio-sidebar flex min-w-0 flex-col overflow-clip rounded-2xl border border-line bg-surface min-[900px]:h-[calc(var(--preview-height)+48px)]"
           id="customize" aria-label="Theme controls" hidden={!editing}>
           <div className="editor-bar flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-2 max-[899px]:sticky max-[899px]:top-[calc(var(--header-h)+var(--preview-height)+46px)] max-[899px]:z-[3]">
             <div className="editor-panels flex items-center gap-0.5" role="group" aria-label="Theme settings">
