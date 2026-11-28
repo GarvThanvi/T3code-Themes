@@ -206,14 +206,20 @@ export function ThemePreview({ slug, theme = themes[slug], config, error, appear
   }, [frame]);
 
   return (
-    <div className="preview" data-theme={slug} data-preview-appearance={appearance} aria-busy={!ready && !error} ref={preview}>
-      <div className="preview-toolbar">
-        {studio ? <label className="preview-state">Scene <select aria-label="Preview conversation state" value={conversation ? 'conversation' : 'new'} onChange={event => setConversation(event.target.value === 'conversation')} disabled={!ready}>
-          <option value="new">New thread</option><option value="conversation">Conversation</option>
-        </select></label> : <span className="window-title">Live preview</span>}
+    <div className={studio ? 'preview flex min-w-0 flex-col' : 'preview flex min-w-0 flex-col border-b border-line'} data-theme={slug} data-preview-appearance={appearance} aria-busy={!ready && !error} ref={preview}>
+      <div className="preview-toolbar flex h-11 items-center justify-between gap-3 border-b border-line bg-surface pl-3.5 pr-1.5">
+        {studio ? <label className="preview-state flex items-center gap-2 text-xs text-muted"><span className="max-[480px]:sr-only">Scene</span>
+          <select aria-label="Preview conversation state" value={conversation ? 'conversation' : 'new'} onChange={event => setConversation(event.target.value === 'conversation')} disabled={!ready}
+            className="h-8 max-w-36 min-w-0 rounded-lg border border-line bg-surface-2 px-2 text-xs text-ink outline-none transition-colors hover:border-line-strong focus-visible:border-accent">
+            <option value="new">New thread</option><option value="conversation">Conversation</option>
+          </select></label> : <span className="window-title inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
+            <span aria-hidden="true" className={'size-1.5 rounded-full transition-colors duration-300 ' + (ready ? 'bg-emerald-500 shadow-[0_0_0_3px_#10b98126]' : 'bg-faint')} />
+            Live preview
+          </span>}
         <AppearanceControl label={theme.name + ' preview appearance'} appearance={appearance} onChange={onAppearanceChange} disabled={!ready} compact={!studio} />
       </div>
-      <div className={studio ? 'preview-viewport studio-viewport' : 'preview-viewport'}>
+      <div className={studio ? 'preview-viewport studio-viewport relative w-full flex-none overflow-hidden bg-[#101010]' : 'preview-viewport relative aspect-[1.75] min-h-44 w-full flex-none overflow-hidden bg-[#101010]'}
+        style={studio ? { height: 'var(--preview-height)' } : undefined}>
         <iframe
           title={`Live ${theme.name} preview`}
           sandbox="allow-same-origin"
@@ -221,11 +227,14 @@ export function ThemePreview({ slug, theme = themes[slug], config, error, appear
           srcDoc={frameSource}
           ref={iframe}
           onLoad={attachLoadedFrame}
+          className="block size-full border-0"
         />
         {!ready && (
-          <p className="preview-status" role="status">{error ? 'Preview unavailable. You can still download the original theme.' : 'Loading preview…'}</p>
+          <p className="preview-status absolute inset-0 grid place-items-center bg-surface-2 p-6 text-center text-sm text-muted" role="status">
+            {error ? 'Preview unavailable. You can still download the original theme.' : <span className="inline-flex items-center gap-2 font-mono text-xs"><span className="size-1.5 animate-pulse rounded-full bg-faint" />Loading preview…</span>}
+          </p>
         )}
-        <noscript><p className="preview-status">Enable JavaScript to use the live preview.</p></noscript>
+        <noscript><p className="preview-status absolute inset-0 grid place-items-center p-6 text-center text-sm text-muted">Enable JavaScript to use the live preview.</p></noscript>
       </div>
       {ready && createPortal(
         <>
