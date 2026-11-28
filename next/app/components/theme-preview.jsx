@@ -277,19 +277,21 @@ export function ThemePreview({ slug, theme = themes[slug], config, error, appear
   }, [frame]);
 
   return (
-    <div className={studio ? 'preview flex min-w-0 flex-col' : 'preview flex min-w-0 flex-col border-b border-line'} data-theme={slug} data-preview-appearance={appearance} aria-busy={!ready && !error} ref={preview}>
-      <div className="preview-toolbar flex h-[46px] items-center justify-between gap-3 border-b border-line bg-surface pl-3.5 pr-1.5">
+    <div className={studio ? 'preview flex min-w-0 flex-col' : 'preview group/preview relative flex min-w-0 flex-col'} data-theme={slug} data-preview-appearance={appearance} aria-busy={!ready && !error} ref={preview}>
+      <div className={studio
+        ? 'preview-toolbar flex h-[46px] items-center justify-between gap-3 border-b border-line bg-surface pl-3.5 pr-1.5'
+        : 'preview-toolbar absolute right-2 top-2 z-10 flex items-center gap-2 rounded-[11px] bg-black/35 p-0.5 opacity-0 backdrop-blur-md transition-opacity duration-200 group-hover/preview:opacity-100 focus-within:opacity-100 max-sm:opacity-100'}>
         {studio ? <div className="flex min-w-0 items-center gap-3"><span aria-hidden="true" className="flex gap-1.5 max-[420px]:hidden"><i className="size-2.5 rounded-full bg-[#ff5f57]" /><i className="size-2.5 rounded-full bg-[#febc2e]" /><i className="size-2.5 rounded-full bg-[#28c840]" /></span><label className="preview-state flex items-center gap-2 text-xs text-muted"><span className="max-[640px]:sr-only">Scene</span>
           <select aria-label="Preview conversation state" value={conversation ? 'conversation' : 'new'} onChange={event => setConversation(event.target.value === 'conversation')} disabled={!ready}
             className="h-8 max-w-36 min-w-0 rounded-lg border border-line bg-surface-2 px-2 text-xs text-ink outline-none transition-colors hover:border-line-strong focus-visible:border-accent">
             <option value="new">New thread</option><option value="conversation">Conversation</option>
-          </select></label></div> : <span className="window-title inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
+          </select></label></div> : <span className="window-title sr-only">
             <span aria-hidden="true" className={'size-1.5 rounded-full transition-colors duration-300 ' + (ready ? 'bg-emerald-500 shadow-[0_0_0_3px_#10b98126]' : 'bg-faint')} />
             Live preview
           </span>}
         <AppearanceControl label={theme.name + ' preview appearance'} appearance={appearance} onChange={onAppearanceChange} disabled={!ready} compact={!studio} />
       </div>
-      <div className={studio ? 'preview-viewport studio-viewport relative w-full flex-none overflow-hidden bg-[#101010]' : 'preview-viewport relative aspect-[1.75] min-h-44 w-full flex-none overflow-hidden bg-[#101010]'}
+      <div className={studio ? 'preview-viewport studio-viewport relative w-full flex-none overflow-hidden bg-[#101010]' : 'preview-viewport relative aspect-[1.6] min-h-44 w-full flex-none overflow-hidden bg-[#101010]'}
         style={studio ? { height: 'var(--preview-height)' } : undefined} ref={viewport}>
         <iframe
           title={`Live ${theme.name} preview`}
