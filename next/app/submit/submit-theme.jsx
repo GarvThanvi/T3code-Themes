@@ -120,16 +120,47 @@ export function SubmitTheme({ session, canSignIn }) {
     }
   }
 
-  if (!session) return canSignIn && (
-    <div className="grid max-w-xl justify-items-start gap-4 rounded-2xl border border-line bg-surface p-6 shadow-card sm:p-8">
-      <span className="grid size-10 place-items-center rounded-xl bg-ink text-bg"><Icon icon={GitPullRequestIcon} size={18} aria-hidden="true" /></span>
-      <div>
-        <h2 className="text-lg font-semibold tracking-[-0.02em]">Your theme, one pull request away</h2>
-        <p className="mt-1 text-sm leading-relaxed text-muted">Sign in, paste your JSON and the gallery opens the pull request from your account. Nothing is published until it’s reviewed.</p>
+  if (!session) return (
+    <div className="submit-layout grid items-start gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(320px,1fr)]">
+      <div className="grid gap-4">
+        {canSignIn ? (
+          <div className="grid justify-items-start gap-4 rounded-2xl border border-line bg-surface p-6 shadow-card sm:p-8">
+            <span className="grid size-10 place-items-center rounded-xl bg-ink text-bg"><Icon icon={GitPullRequestIcon} size={18} /></span>
+            <div>
+              <h2 className="text-xl font-semibold tracking-[-0.02em]">Your theme, one pull request away</h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted">Sign in, paste your JSON and the gallery opens the pull request from your account. Nothing is published until it’s reviewed.</p>
+            </div>
+            <button type="button" className={button({ variant: 'primary', className: 'rounded-full' })} onClick={() => signIn('github', { callbackUrl: '/submit' })}>
+              Continue with GitHub
+            </button>
+          </div>
+        ) : (
+          <div className="grid justify-items-start gap-4 rounded-2xl border border-line bg-surface p-6 shadow-card sm:p-8">
+            <span className="grid size-10 place-items-center rounded-xl bg-ink text-bg"><Icon icon={GitPullRequestIcon} size={18} /></span>
+            <div>
+              <h2 className="text-xl font-semibold tracking-[-0.02em]">Open a pull request</h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted">Sign-in isn’t set up here, so add your theme the manual way. It takes a minute.</p>
+            </div>
+            <ol className="grid w-full gap-2.5 text-sm text-ink-2">
+              {[
+                'Wrap your T3 Code theme in the package format on the right.',
+                <>Save it as <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[12px]">next/community/&lt;slug&gt;.json</code>, with the slug matching the theme ID.</>,
+                'Open a pull request. GitHub Actions checks the package and the gallery picks it up automatically.',
+              ].map((step, index) => (
+                <li key={index} className="flex gap-3 rounded-xl border border-line bg-surface-2/50 p-3.5">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-3 font-mono text-[11px] text-ink">{index + 1}</span>
+                  <span className="leading-relaxed">{step}</span>
+                </li>
+              ))}
+            </ol>
+            <a className={button({ variant: 'primary', className: 'rounded-full' })} href="https://github.com/wrestle-R/T3code-Themes/new/main/next/community?filename=your-theme.json">
+              Add a file on GitHub <Icon icon={ArrowUpRight01Icon} size={15} />
+            </a>
+          </div>
+        )}
+        <Checklist />
       </div>
-      <button type="button" className={button({ variant: 'primary', className: 'rounded-full' })} onClick={() => signIn('github', { callbackUrl: '/submit' })}>
-        Continue with GitHub
-      </button>
+      <PackageTemplate />
     </div>
   );
 
@@ -209,6 +240,68 @@ export function SubmitTheme({ session, canSignIn }) {
           Read the contribution guide <Icon icon={ArrowUpRight01Icon} size={14} aria-hidden="true" className="transition-transform duration-200 ease-out-strong group-hover:-translate-y-px group-hover:translate-x-px" />
         </a>
       </aside>
+    </div>
+  );
+}
+
+const template = `{
+  "author": { "name": "Your Name", "github": "your-handle" },
+  "description": "A plum workspace with a slow pulse around the composer.",
+  "tags": ["Animated", "Dark"],
+  "theme": {
+    "version": 1,
+    "id": "plum-workspace",
+    "name": "Plum workspace",
+    "appearance": "dark",
+    "canvas": "#19151c",
+    "accent": "#dbacf6",
+    "css": "@keyframes glow { 50% { box-shadow: 0 0 12px #dbacf655; } }"
+  }
+}`;
+
+function PackageTemplate() {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(template);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {}
+  }
+  return (
+    <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+      <div className="flex h-11 items-center justify-between border-b border-line pl-4 pr-1.5">
+        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">plum-workspace.json</span>
+        <button type="button" onClick={copy} className={button({ variant: 'ghost', size: 'sm', className: 'h-8 rounded-lg font-mono text-xs' })}>
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <pre className="whitespace-pre-wrap break-words p-4 font-mono text-[12.5px] leading-relaxed text-ink-2 [scrollbar-width:none]"><code>{template}</code></pre>
+    </div>
+  );
+}
+
+function Checklist() {
+  const items = [
+    ['Give it motion', 'Plain color-only themes are discouraged. Even one small animated detail helps.'],
+    ['One look per agent', 'If you animate characters, give Claude, OpenAI, Gemini and OpenCode their own.'],
+    ['Keep it small', 'Under 250 KB, CSS up to 100,000 characters, assets as data URLs.'],
+    ['Tag it', '1–5 tags of up to 24 characters, plus a short description.'],
+  ];
+  return (
+    <div className="rounded-2xl border border-line bg-surface/70 p-5 backdrop-blur-sm sm:p-6">
+      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-faint">Before you submit</p>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+        {items.map(([title, body]) => (
+          <li key={title} className="flex gap-2.5">
+            <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-accent" />
+            <span><strong className="block text-[13.5px] font-semibold text-ink">{title}</strong><span className="text-[13px] leading-relaxed text-muted">{body}</span></span>
+          </li>
+        ))}
+      </ul>
+      <a className="group mt-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink" href="https://github.com/wrestle-R/T3code-Themes/blob/main/CONTRIBUTING.md">
+        Read the contribution guide <Icon icon={ArrowUpRight01Icon} size={14} className="transition-transform duration-200 ease-out-strong group-hover:-translate-y-px group-hover:translate-x-px" />
+      </a>
     </div>
   );
 }
