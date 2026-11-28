@@ -3,29 +3,28 @@
 import Link from 'next/link';
 import { ArrowUpRight, Download, Heart, Search } from 'lucide-react';
 import { signIn } from 'next-auth/react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { GalleryPreview } from './theme-preview';
 import { cn, field } from '../lib/cn';
 
 const ease = [0.23, 1, 0.32, 1];
 
-/** A number that rolls up or down when it changes. */
+/** A number that rolls in from above or below when it changes. */
 function Rolling({ value }) {
   const previous = useRef(value);
-  const direction = typeof value === 'number' && typeof previous.current === 'number' && value < previous.current ? -1 : 1;
+  const from = previous.current;
+  const animate = typeof value === 'number' && typeof from === 'number' && value !== from;
+  const direction = animate && value < from ? -1 : 1;
   useEffect(() => { previous.current = value; }, [value]);
   return (
     <span className="relative inline-flex overflow-hidden tabular-nums">
-      <AnimatePresence initial={false} mode="popLayout">
-        <motion.span key={String(value)} className="inline-block"
-          initial={{ y: direction * 10, opacity: 0, filter: 'blur(2px)' }}
-          animate={{ y: 0, opacity: 1, filter: 'blur(0px)' }}
-          exit={{ y: direction * -10, opacity: 0, filter: 'blur(2px)' }}
-          transition={{ duration: 0.22, ease }}>
-          {value}
-        </motion.span>
-      </AnimatePresence>
+      <motion.span key={String(value)} className="inline-block"
+        initial={animate ? { y: direction * 9, opacity: 0, filter: 'blur(2px)' } : false}
+        animate={{ y: 0, opacity: 1, filter: 'blur(0px)' }}
+        transition={{ duration: 0.24, ease }}>
+        {value}
+      </motion.span>
     </span>
   );
 }
@@ -193,17 +192,14 @@ export function ThemeGallery({ catalog }) {
         </p>
       )}
       <motion.div layout className="theme-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-        <AnimatePresence initial={false} mode="popLayout">
-          {visible.map((theme, index) => {
+          {visible.map(theme => {
             const { slug } = theme;
             const counts = stats?.[slug];
             const handle = theme.github?.split('github.com/')[1];
             return (
               <motion.article layout key={slug} aria-labelledby={slug + '-title'}
-                initial={{ opacity: 0, y: 14, filter: 'blur(4px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, scale: 0.97, filter: 'blur(4px)' }}
-                transition={{ duration: 0.4, ease, delay: Math.min(index, 6) * 0.04 }}
+                initial={false}
+                transition={{ layout: { duration: 0.35, ease } }}
                 className="theme group/card flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[0_8px_30px_-12px_#00000038]">
                 <GalleryPreview slug={slug} theme={theme} />
                 <div className="flex flex-1 flex-col gap-4 px-4 pb-3 pt-4">
@@ -259,7 +255,6 @@ export function ThemeGallery({ catalog }) {
               </motion.article>
             );
           })}
-        </AnimatePresence>
       </motion.div>
     </>
   );

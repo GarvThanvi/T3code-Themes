@@ -1,5 +1,6 @@
 import { SubmitTheme } from './submit-theme';
-import { githubSession } from '../lib/github-auth';
+import { githubSession, githubSignInAvailable } from '../lib/github-auth';
+import { cn, container, eyebrow } from '../lib/cn';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -10,12 +11,13 @@ export const metadata = {
 export default async function SubmitPage() {
   const session = await githubSession();
   return (
-    <main id="main" className="wrap submit-page">
-      <header className="submit-intro">
-        <h1>Submit a theme</h1>
-        <p>{session ? 'Paste or upload your theme JSON to submit it for review.' : 'Sign in with GitHub to submit a theme.'}</p>
+    <main id="main" className={cn(container, 'submit-page pb-20 pt-10 sm:pt-16')}>
+      <header className="submit-intro mb-8 max-w-2xl">
+        <p className={eyebrow}>Share</p>
+        <h1 className="mt-2 text-[36px] font-semibold leading-[1.05] tracking-[-0.045em] sm:text-[48px]">Submit a <span className="font-serif font-normal italic">theme</span></h1>
+        <p className="mt-3 text-base text-muted">{session ? 'Paste or upload your theme JSON to submit it for review.' : 'Sign in with GitHub to submit a theme.'}</p>
       </header>
-      <SubmitTheme session={session} />
+      <SubmitTheme session={session} canSignIn={githubSignInAvailable} />
     </main>
   );
 }

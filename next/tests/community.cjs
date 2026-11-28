@@ -108,7 +108,7 @@ async function main() {
     assert.equal(await page.getByRole('navigation').getByRole('link', { name: 'My themes' }).count(), 0);
     await page.getByRole('searchbox', { name: 'Search themes' }).fill('minecraft');
     assert.equal(await page.getByRole('article').count(), 2);
-    await page.getByLabel('Filter by tag').selectOption('Voxel');
+    await page.getByRole('group', { name: 'Filter by tag' }).getByRole('button', { name: 'Voxel', exact: true }).click();
     assert.equal(await page.getByRole('article').count(), 1);
 
     const download = retro.getByRole('link', { name: 'Download Minecraft Retro JSON' });

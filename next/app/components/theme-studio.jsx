@@ -2,12 +2,13 @@
 
 import { ChevronRight, Maximize2, PanelLeft, RotateCcw, Search, Upload, X } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { minecraftMobs, pondProviders, themes } from '../themes';
 import { ThemePreview, useTheme } from './theme-preview';
 import { DownloadAction, RangeField, SwitchField } from './ui';
 import { previewColors } from '../lib/preview-colors';
 import { validateTheme } from '../lib/theme-format.mjs';
-import '../studio.css';
+import { button, cn, eyebrow } from '../lib/cn';
 
 const agentLimit = 3;
 const backgrounds = [['dark', 'Dark base'], ['light', 'Light base']];
@@ -137,13 +138,17 @@ function swatchValue(value, fallback = '#808080') {
   return fallback;
 }
 
+const selectClass = 'h-10 rounded-[10px] border border-line bg-surface px-2.5 text-[13px] text-ink shadow-card outline-none transition-colors hover:border-line-strong focus-visible:border-accent';
+const chipClass = button({ variant: 'secondary', size: 'sm', className: 'open-theme justify-start' });
+
 function ColorField({ name, label, value, draft, onSwatch, onHex, onCommit }) {
   const invalid = draft != null && !/^#?[\da-f]{6}$/i.test(draft);
 
   return (
-    <div className="color-setting" data-color-appearance={name}>
-      <label htmlFor={name + '-swatch'}>{label}</label>
-      <input id={name + '-swatch'} name={name} type="color" value={swatchValue(value)} onChange={event => onSwatch(name, event.target.value)} />
+    <div className="color-setting grid min-h-10 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2" data-color-appearance={name}>
+      <label htmlFor={name + '-swatch'} className="truncate text-[13px] text-ink-2">{label}</label>
+      <input id={name + '-swatch'} name={name} type="color" value={swatchValue(value)} onChange={event => onSwatch(name, event.target.value)}
+        className="h-8 w-8 cursor-pointer rounded-lg border border-line bg-surface p-[3px] transition-transform duration-150 ease-out-strong hover:scale-105 active:scale-95 max-[500px]:h-10 max-[500px]:w-10 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-[5px] [&::-webkit-color-swatch]:border-0 [&::-moz-color-swatch]:rounded-[5px] [&::-moz-color-swatch]:border-0" />
       <input
         type="text"
         aria-label={label + ' hex'}
@@ -155,34 +160,37 @@ function ColorField({ name, label, value, draft, onSwatch, onHex, onCommit }) {
         value={draft ?? (value || '').toUpperCase()}
         onChange={event => onHex(name, event.target.value)}
         onBlur={() => { if (!invalid) onCommit(name); }}
+        className="h-8 w-[78px] rounded-lg border border-line bg-surface-2 px-2 font-mono text-xs uppercase text-ink outline-none transition-colors focus-visible:border-accent aria-invalid:border-red-500 max-[500px]:h-10"
       />
-      <p className="hex-error" id={name + '-error'} aria-live="polite">{invalid ? 'Enter 6 hex digits, like #E8EDE9.' : ''}</p>
+      <p className="hex-error col-span-full text-xs text-red-500 empty:hidden" id={name + '-error'} aria-live="polite">{invalid ? 'Enter 6 hex digits, like #E8EDE9.' : ''}</p>
     </div>
   );
 }
 
+const providerColors = { Claude: 'bg-[#d97757]', Gemini: 'bg-[#4f86e8]', OpenCode: 'bg-[#c26a8f]', OpenAI: 'bg-ink' };
+
 function ProviderDot({ provider }) {
-  return <span className="provider-dot" data-provider={provider} aria-hidden="true" />;
+  return <span className={'provider-dot size-2 shrink-0 rounded-full ' + (providerColors[provider] || 'bg-accent')} data-provider={provider} aria-hidden="true" />;
 }
 
 function SubagentTest({ parent, setParent, agents, running, spawn, finish, disabled }) {
   return (
     <section className="school-controls" aria-labelledby="school-title">
-      <header className="school-heading">
-        <h2 id="school-title">Test subagents</h2>
-        <span className="school-count" role="status">{running} of {agentLimit} running</span>
+      <header className="flex items-center justify-between gap-2">
+        <h2 id="school-title" className="text-sm font-semibold tracking-[-0.01em]">Test subagents</h2>
+        <span className="rounded-full bg-surface-2 px-2.5 py-0.5 font-mono text-[11px] text-muted" role="status">{running} of {agentLimit} running</span>
       </header>
-      <fieldset className="school-fields" disabled={disabled}>
-        <label className="parent-control">Main thread model
-          <select value={parent} onChange={event => setParent(event.target.value)}>
+      <fieldset className="m-0 mt-4 grid min-w-0 gap-4 border-0 p-0" disabled={disabled}>
+        <label className="grid gap-1.5 text-xs font-medium text-muted">Main thread model
+          <select value={parent} onChange={event => setParent(event.target.value)} className={selectClass}>
             {pondProviders.map(provider => <option key={provider}>{provider}</option>)}
           </select>
         </label>
-        <div className="add-agent-control" role="group" aria-labelledby="add-agent-label">
-          <span id="add-agent-label">Add a subagent</span>
-          <div className="add-agents">
+        <div className="grid gap-1.5" role="group" aria-labelledby="add-agent-label">
+          <span id="add-agent-label" className="text-xs font-medium text-muted">Add a subagent</span>
+          <div className="grid grid-cols-2 gap-1.5">
             {pondProviders.map(provider => (
-              <button className="open-theme" type="button" key={provider} onClick={() => spawn(provider)} disabled={running >= agentLimit} aria-label={'Add ' + provider + ' subagent'}>
+              <button className={chipClass} type="button" key={provider} onClick={() => spawn(provider)} disabled={running >= agentLimit} aria-label={'Add ' + provider + ' subagent'}>
                 <ProviderDot provider={provider} /> {provider}
               </button>
             ))}
@@ -190,15 +198,19 @@ function SubagentTest({ parent, setParent, agents, running, spawn, finish, disab
         </div>
       </fieldset>
       {running > 0 && (
-        <ul className="agent-list" aria-label="Running subagents">
-          {agents.filter(agent => agent.running).map(agent => (
-            <li key={agent.id}>
-              <button className="open-theme finish-agent" type="button" onClick={() => finish(agent.id)} aria-label={'Finish ' + agent.provider + ' subagent'} title={'Finish ' + agent.provider + ' subagent'}>
-                <ProviderDot provider={agent.provider} /> {agent.provider}
-                <X size={14} aria-hidden="true" />
-              </button>
-            </li>
-          ))}
+        <ul className="m-0 mt-4 flex list-none flex-wrap gap-1.5 border-t border-line p-0 pt-4" aria-label="Running subagents">
+          <AnimatePresence initial={false} mode="popLayout">
+            {agents.filter(agent => agent.running).map(agent => (
+              <motion.li key={agent.id} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}>
+                <button className={button({ variant: 'secondary', size: 'sm', className: 'open-theme rounded-full pr-2' })} type="button" onClick={() => finish(agent.id)} aria-label={'Finish ' + agent.provider + ' subagent'} title={'Finish ' + agent.provider + ' subagent'}>
+                  <span className="relative grid size-2 place-items-center"><span className="absolute size-2 animate-ping rounded-full bg-emerald-500/60" /><ProviderDot provider={agent.provider} /></span>
+                  {agent.provider}
+                  <X size={13} aria-hidden="true" className="text-muted" />
+                </button>
+              </motion.li>
+            ))}
+          </AnimatePresence>
         </ul>
       )}
     </section>
@@ -206,13 +218,22 @@ function SubagentTest({ parent, setParent, agents, running, spawn, finish, disab
 }
 
 function InstallInstructions({ name }) {
+  const steps = [
+    'Download your theme JSON.',
+    <>In T3 Code, open <strong className="font-medium text-ink">Settings → Appearance</strong> and choose <strong className="font-medium text-ink">Import a file</strong>.</>,
+    <>Open the JSON and select <strong className="font-medium text-ink">{name}</strong> in the theme picker.</>,
+  ];
   return (
-    <section id="install" className="studio-note" aria-labelledby="install-title">
-      <h2 id="install-title">Install {name}</h2>
-      <ol>
-        <li>Download your theme JSON.</li>
-        <li>In T3 Code, open <strong>Settings → Appearance</strong> and choose <strong>Import a file</strong>.</li>
-        <li>Open the JSON and select <strong>{name}</strong> in the theme picker.</li>
+    <section id="install" className="studio-note mt-10 border-t border-line pt-8" aria-labelledby="install-title">
+      <p className={eyebrow}>Install</p>
+      <h2 id="install-title" className="mt-2 text-xl font-semibold tracking-[-0.03em]">Install {name}</h2>
+      <ol className="mt-5 grid list-none gap-3 p-0 md:grid-cols-3">
+        {steps.map((step, index) => (
+          <li key={index} className="m-0 flex gap-3 rounded-2xl border border-line bg-surface p-4 text-sm leading-relaxed text-muted shadow-card">
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-2 font-mono text-[11px] text-ink-2">{index + 1}</span>
+            <span>{step}</span>
+          </li>
+        ))}
       </ol>
     </section>
   );
@@ -367,80 +388,96 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  const panelButton = active => cn('relative h-8 rounded-lg px-3 text-[13px] font-medium transition-[color,transform] duration-150 ease-out-strong active:scale-[.97]',
+    active ? 'text-ink' : 'text-muted hover:text-ink');
+  const fieldsetClass = 'm-0 min-w-0 border-0 p-0';
+  const legendClass = 'mb-1 p-0 text-[13px] font-semibold text-ink';
+  const effectSelect = 'parent-control mob-activity mt-4 grid gap-1.5 text-xs font-medium text-muted first:mt-0';
+
   return (
-    <main className="wrap studio" id="main" data-studio={slug}>
-      <header className="studio-intro">
-        <div>
-          <h1>{imported?.name || theme.name}</h1>
-          {!imported && theme.author && <p className="theme-byline">
-            By {theme.github ? <a href={theme.github}>{theme.author}</a> : theme.author}
-            {theme.website && <> · <a href={theme.website}>Website</a></>}
+    <main id="main" data-studio={slug}
+      className={cn('studio mx-auto w-full max-w-[1480px] px-4 pb-12 sm:px-6',
+        '[--preview-height:clamp(440px,calc(100svh-210px),820px)] max-[899px]:[--preview-height:max(310px,50svh)] max-[500px]:[--preview-height:max(302px,43svh)]',
+        !editing && 'max-[899px]:[--preview-height:max(390px,72svh)] max-[500px]:[--preview-height:max(390px,72svh)]')}>
+      <header className="studio-intro flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pb-5 pt-6 sm:pt-8">
+        <div className="min-w-0">
+          <p className={eyebrow}>Theme studio</p>
+          <h1 className="mt-1.5 text-[28px] font-semibold leading-tight tracking-[-0.04em] sm:text-[34px]">{imported?.name || theme.name}</h1>
+          {!imported && theme.author && <p className="theme-byline mt-1 text-[13px] text-muted">
+            By {theme.github ? <a href={theme.github} className="font-medium text-ink-2 underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current">{theme.author}</a> : theme.author}
+            {theme.website && <> · <a href={theme.website} className="underline decoration-transparent underline-offset-4 hover:decoration-current">Website</a></>}
           </p>}
         </div>
-        <div className="studio-header-actions">
+        <div className="studio-header-actions flex flex-wrap items-center gap-2">
           <input type="file" accept=".json,application/json" ref={fileInput} onChange={importTheme} aria-label="Import theme file" hidden />
-          <button type="button" className="open-theme" onClick={() => fileInput.current.click()}><Upload size={15} aria-hidden="true" /> Import JSON</button>
-          <button type="button" className="open-theme" aria-expanded={editing} aria-controls="customize" onClick={() => setEditing(current => !current)}>
+          <button type="button" className={button({ className: 'open-theme max-[500px]:px-3 max-[500px]:text-[13px]' })} onClick={() => fileInput.current.click()}><Upload size={15} aria-hidden="true" /> Import JSON</button>
+          <button type="button" className={button({ className: 'open-theme max-[500px]:px-3 max-[500px]:text-[13px]' })} aria-expanded={editing} aria-controls="customize" onClick={() => setEditing(current => !current)}>
             {editing ? <Maximize2 size={15} aria-hidden="true" /> : <PanelLeft size={15} aria-hidden="true" />}
             {editing ? 'Full preview' : 'Customize'}
           </button>
-          <a className="text-link install-link" href="#install">Install</a>
+          <a className={button({ variant: 'ghost', className: 'install-link max-[500px]:px-3 max-[500px]:text-[13px]' })} href="#install">Install</a>
           {base && <DownloadAction form="theme-settings" disabled={invalid} />}
         </div>
       </header>
 
-      {importStatus && <p className="import-status" role="status">{importStatus}</p>}
-      <div className="studio-workspace" data-editing={editing || undefined}>
-        <section className="studio-stage" aria-label={theme.name + ' preview'}>
+      {importStatus && <p className="import-status mb-3 text-sm text-muted" role="status">{importStatus}</p>}
+      <div className={cn('studio-workspace grid items-start overflow-clip rounded-2xl border border-line bg-surface shadow-card', editing && 'min-[900px]:grid-cols-[300px_minmax(0,1fr)]')}
+        data-editing={editing || undefined}>
+        <section className={cn('studio-stage min-w-0', editing && 'max-[899px]:sticky max-[899px]:top-[var(--header-h)] max-[899px]:z-[4] max-[899px]:bg-surface min-[900px]:col-start-2 min-[900px]:row-start-1')}
+          aria-label={theme.name + ' preview'}>
           <ThemePreview slug={slug} theme={theme} config={configured} error={error && !imported} appearance={appearance} onAppearanceChange={setAppearance} studio parent={parent} agents={agents} activity={activity} mob={values.mob}
             reasoning={isMinecraft ? reasoning : undefined}
             onMobChange={isMinecraft && sameTheme ? mob => updateValue('mob', mob) : undefined} />
         </section>
 
-        <aside className="studio-sidebar" id="customize" aria-label="Theme controls" hidden={!editing}>
-          <div className="editor-bar">
-            <div className="editor-panels" role="group" aria-label="Theme settings">
+        <aside className="studio-sidebar flex min-w-0 flex-col max-[899px]:border-t max-[899px]:border-line min-[900px]:col-start-1 min-[900px]:row-start-1 min-[900px]:h-[calc(var(--preview-height)+44px)] min-[900px]:border-r min-[900px]:border-line"
+          id="customize" aria-label="Theme controls" hidden={!editing}>
+          <div className="editor-bar flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-1.5 max-[899px]:sticky max-[899px]:top-[calc(var(--header-h)+var(--preview-height)+44px)] max-[899px]:z-[3]">
+            <div className="editor-panels flex items-center gap-0.5" role="group" aria-label="Theme settings">
               {panels.map(([id, label]) => (
-                <button type="button" key={id} aria-controls={`theme-${id}`} aria-pressed={id === activePanel} onClick={() => {
+                <button type="button" key={id} aria-controls={`theme-${id}`} aria-pressed={id === activePanel} className={panelButton(id === activePanel)} onClick={() => {
                   setPanel(id);
                   editorScroll.current.scrollTop = 0;
                 }}>
-                  {label}
+                  {id === activePanel && <motion.span layoutId={'panel-pill-' + slug} aria-hidden="true" transition={{ type: 'spring', duration: 0.3, bounce: 0.12 }}
+                    className="absolute inset-0 rounded-lg border border-line bg-surface-2" />}
+                  <span className="relative">{label}</span>
                 </button>
               ))}
             </div>
-            {base && <button className="editor-reset" type="reset" form="theme-settings" disabled={!canReset} title="Reset theme" aria-label="Reset"><RotateCcw size={14} aria-hidden="true" /></button>}
+            {base && <button className={button({ variant: 'ghost', size: 'icon', className: 'editor-reset size-8 rounded-lg [&:not(:disabled):active_svg]:-rotate-90 [&_svg]:transition-transform [&_svg]:duration-300' })} type="reset" form="theme-settings" disabled={!canReset} title="Reset theme" aria-label="Reset"><RotateCcw size={14} aria-hidden="true" /></button>}
           </div>
-          <div className="editor-scroll" ref={editorScroll}>
+          <div className="editor-scroll min-h-0 px-3.5 pb-5 pt-4 min-[900px]:flex-1 min-[900px]:overflow-auto min-[900px]:[scrollbar-gutter:stable] [scrollbar-width:thin]" ref={editorScroll}>
             {error && !imported ? (
-              <p className="studio-fallback">Customization is unavailable. <a className="open-theme" href={theme.download} download>Download original theme</a></p>
+              <p className="studio-fallback mt-2 text-sm text-muted">Customization is unavailable. <a className={button({ size: 'sm', className: 'open-theme mt-3 flex w-fit' })} href={theme.download} download>Download original theme</a></p>
             ) : (
               <form id="theme-settings" onSubmit={download} onReset={reset}>
-                <fieldset className="settings-controls" disabled={!configured}>
+                <fieldset className={cn('settings-controls', fieldsetClass)} disabled={!configured}>
                   <div className="palette-fields" id="theme-colors" hidden={activePanel !== 'colors'}>
-                    <p className="editor-mode">{appearance === 'dark' ? 'Dark palette' : 'Light palette'}</p>
-                    <label className="editor-search">
-                      <Search size={15} aria-hidden="true" />
-                      <input type="search" placeholder="Find a color" aria-label="Find a color" value={colorSearch} onChange={event => setColorSearch(event.target.value)} />
+                    <p className="editor-mode mb-2 font-mono text-[11px] uppercase tracking-[0.12em] text-faint">{appearance === 'dark' ? 'Dark palette' : 'Light palette'}</p>
+                    <label className="editor-search mb-3 flex h-9 items-center gap-2 rounded-[10px] border border-line bg-surface-2 px-2.5 text-faint transition-colors focus-within:border-accent">
+                      <Search size={14} aria-hidden="true" />
+                      <input type="search" placeholder="Find a color" aria-label="Find a color" value={colorSearch} onChange={event => setColorSearch(event.target.value)}
+                        className="h-full w-full min-w-0 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint focus-visible:outline-none" />
                     </label>
-                    {showBackgrounds && <details className="palette-group" key={search + ':background'} open>
-                      <summary><ChevronRight size={14} aria-hidden="true" /> Background</summary>
+                    {showBackgrounds && <details className="palette-group group border-t border-line py-1" key={search + ':background'} open>
+                      <summary className="flex min-h-9 list-none items-center gap-1.5 text-[13px] font-medium [&::-webkit-details-marker]:hidden"><ChevronRight size={14} aria-hidden="true" className="text-faint transition-transform duration-200 ease-out-strong group-open:rotate-90" /> Background</summary>
                       {backgrounds.map(([name, label]) => (
                         <ColorField key={name} name={name} label={label} value={imported && !motionChanged ? swatchValue(imported.variants?.[name]?.canvas || (name === 'dark' && imported.canvas), values[name]) : values[name]} draft={drafts[name]} onSwatch={updateSwatch} onHex={updateHex} onCommit={clearDraft} />
                       ))}
                     </details>}
                     {visibleGroups.map(([group, tokens]) => (
-                      <details className="palette-group" key={search + ':' + group} open={Boolean(search) || group === 'Workspace'}>
-                        <summary><ChevronRight size={14} aria-hidden="true" /> {group}</summary>
+                      <details className="palette-group group border-t border-line py-1" key={search + ':' + group} open={Boolean(search) || group === 'Workspace'}>
+                        <summary className="flex min-h-9 list-none items-center gap-1.5 text-[13px] font-medium [&::-webkit-details-marker]:hidden"><ChevronRight size={14} aria-hidden="true" className="text-faint transition-transform duration-200 ease-out-strong group-open:rotate-90" /> {group}</summary>
                         {tokens.map(token => renderPaletteField(token, labelToken(token)))}
                       </details>
                     ))}
-                    {!showBackgrounds && visibleGroups.length === 0 && <p className="settings-hint">No colors match this search.</p>}
+                    {!showBackgrounds && visibleGroups.length === 0 && <p className="settings-hint mt-1 text-xs text-muted">No colors match this search.</p>}
                   </div>
-                  {hasEffects && <div className="motion-fields" id="theme-effects" hidden={activePanel !== 'effects'}>
-                    {isMinecraft && <>
-                      <label className="parent-control mob-activity">Main thread model
-                        <select value={parent} onChange={event => setParent(event.target.value)}>
+                  {hasEffects && <div className="motion-fields grid gap-5" id="theme-effects" hidden={activePanel !== 'effects'}>
+                    {isMinecraft && <div>
+                      <label className={effectSelect}>Main thread model
+                        <select value={parent} onChange={event => setParent(event.target.value)} className={selectClass}>
                           <optgroup label="Fast · Iron pickaxe">
                             <option value="Claude|Haiku 4.5">Claude Haiku 4.5</option>
                             <option value="Gemini|Flash">Gemini Flash</option>
@@ -458,27 +495,27 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
                           </optgroup>
                         </select>
                       </label>
-                      <label className="parent-control mob-activity">Reasoning level
-                        <select value={reasoning} onChange={event => setReasoning(event.target.value)}>
+                      <label className={effectSelect}>Reasoning level
+                        <select value={reasoning} onChange={event => setReasoning(event.target.value)} className={selectClass}>
                           {['Low', 'Medium', 'High'].map(level => <option key={level}>{level}</option>)}
                         </select>
                       </label>
-                      <label className="parent-control mob-activity">Preview activity
-                        <select value={activity} onChange={event => setActivity(event.target.value)}>
+                      <label className={effectSelect}>Preview activity
+                        <select value={activity} onChange={event => setActivity(event.target.value)} className={selectClass}>
                           {['Idle', 'Reasoning', 'Coding', 'Approval', 'Error', 'Background'].map(state => <option key={state}>{state}</option>)}
                         </select>
                       </label>
-                    </>}
+                    </div>}
                     {slug === 'dark-texture' && (
                       <RangeField name="grain-strength" label="Grain strength" value={values['grain-strength']} onChange={updateValue} />
                     )}
                     {slug === 'nightfall-christmas' && <>
-                      <fieldset><legend>Snowfall</legend>
+                      <fieldset className={fieldsetClass}><legend className={legendClass}>Snowfall</legend>
                         <RangeField name="snow-intensity" label="Snowfall intensity" value={values['snow-intensity']} onChange={updateValue} />
                         <RangeField name="snow-speed" label="Snowfall speed" min={0} max={70} value={values['snow-speed']} onChange={updateValue} />
                         <SwitchField label="Snow on the chat box" checked={values.accumulation} onChange={v => updateValue('accumulation',v)} />
                       </fieldset>
-                      <fieldset><legend>Decorations</legend>
+                      <fieldset className={fieldsetClass}><legend className={legendClass}>Decorations</legend>
                         <RangeField name="light-brightness" label="Light glow" value={values['light-brightness']} onChange={updateValue} />
                         <SwitchField label="Show snowmen" checked={values.snowmen} onChange={v => updateValue('snowmen',v)} />
                       </fieldset>
@@ -487,9 +524,9 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
                       <SwitchField label={theme.motionLabel} checked={Boolean(values.still)} onChange={checked => updateValue('still', checked)} disabled={!configured} />
                     )}
                     {isPond && (
-                      <fieldset>
-                        <legend>Fish movement</legend>
-                        <p className="settings-hint">Longer laps slow the fish down.</p>
+                      <fieldset className={fieldsetClass}>
+                        <legend className={legendClass}>Fish movement</legend>
+                        <p className="settings-hint text-xs text-muted">Longer laps slow the fish down.</p>
                         {pondProviders.map(provider => {
                           const name = provider.toLowerCase() + '-time';
                           const label = <><ProviderDot provider={provider} /> {provider} lap time</>;

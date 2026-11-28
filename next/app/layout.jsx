@@ -60,7 +60,7 @@ export default async function RootLayout({ children }) {
           Skip to content
         </a>
         <HeaderShell>
-          <div className={cn(container, 'flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 sm:h-16 sm:flex-nowrap sm:py-0')}>
+          <div className={cn(container, '[body:has(.studio)_&]:max-w-[1480px] flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 sm:h-16 sm:flex-nowrap sm:py-0')}>
             <Wordmark />
             <SiteNavigation githubSignInAvailable={githubSignInAvailable} />
           </div>
@@ -71,7 +71,7 @@ export default async function RootLayout({ children }) {
             className="pointer-events-none absolute -top-px left-0 animate-swim select-none font-mono text-[11px] leading-none whitespace-pre text-faint">
             {'><(((°>'}
           </span>
-          <div className={cn(container, 'flex flex-col gap-3 py-6 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between')}>
+          <div className={cn(container, '[body:has(.studio)_&]:max-w-[1480px] flex flex-col gap-3 py-6 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between')}>
             <p>
               Made by <a className="font-medium text-ink-2 underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink" href="https://russel.is-a.dev">Russel</a>
               <span className="text-faint"> · theme switch inspired by </span>

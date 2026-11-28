@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ThemeGallery } from '../components/theme-gallery';
 import { getCatalog } from '../lib/catalog';
 import { githubSession } from '../lib/github-auth';
+import { button, cn, container, eyebrow } from '../lib/cn';
 
 export const metadata = { title: 'My themes' };
 export const dynamic = 'force-dynamic';
@@ -25,14 +26,17 @@ export default async function MyThemes() {
   }) : [];
 
   return (
-    <main id="main" className="gallery wrap submit-page">
-      <header className="submit-intro">
-        <h1>My themes</h1>
-        <p>{session ? 'Your published themes in the collection.' : 'Sign in with GitHub to see your themes.'}</p>
+    <main id="main" className={cn(container, 'gallery pb-20 pt-10 sm:pt-16')}>
+      <header className="mb-8 max-w-2xl">
+        <p className={eyebrow}>Your corner</p>
+        <h1 className="mt-2 text-[36px] font-semibold leading-[1.05] tracking-[-0.045em] sm:text-[48px]">My themes</h1>
+        <p className="mt-3 text-base text-muted">{session ? 'Your published themes in the collection.' : 'Sign in with GitHub to see your themes.'}</p>
       </header>
       {!!catalog.length && <ThemeGallery catalog={catalog} />}
-      {session && !catalog.length && <p>You haven’t published a theme yet.</p>}
-      {session && <Link className="open-theme my-theme-submit" href="/submit">Submit a theme</Link>}
+      {session && !catalog.length && (
+        <p className="rounded-2xl border border-dashed border-line-strong px-6 py-14 text-center text-sm text-muted">You haven’t published a theme yet.</p>
+      )}
+      {session && <Link className={button({ className: 'open-theme mt-6 rounded-full' })} href="/submit">Submit a theme</Link>}
     </main>
   );
 }
