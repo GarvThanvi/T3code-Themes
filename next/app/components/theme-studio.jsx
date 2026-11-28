@@ -422,11 +422,12 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
 
   return (
     <main id="main" data-studio={slug}
-      className={cn('studio mx-auto w-full max-w-[1480px] px-4 pb-10 sm:px-6 min-[900px]:pb-4',
-        // On desktop the whole studio fits the window: header, title row, then the workspace.
-        '[--preview-height:max(380px,calc(100dvh-var(--header-h)-76px-16px-48px))] max-[899px]:[--preview-height:max(310px,50svh)] max-[500px]:[--preview-height:max(302px,43svh)]',
+      className={cn('studio mx-auto w-full max-w-[1480px] px-4 pb-10 sm:px-6',
+        // On desktop the whole studio fits the window: title row, then the workspace fills the rest.
+        'min-[900px]:flex min-[900px]:h-[calc(100dvh-var(--header-h))] min-[900px]:min-h-[560px] min-[900px]:flex-col min-[900px]:pb-4',
+        '[--preview-height:max(310px,50svh)] max-[500px]:[--preview-height:max(302px,43svh)]',
         !editing && 'max-[899px]:[--preview-height:max(390px,72svh)] max-[500px]:[--preview-height:max(390px,72svh)]')}>
-      <header className="studio-intro flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-4 pt-4 min-[900px]:h-[76px] min-[900px]:flex-nowrap min-[900px]:pb-3 min-[900px]:pt-2">
+      <header className="studio-intro flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-4 pt-4 min-[900px]:pb-3 min-[900px]:pt-3">
         <div className="min-w-0">
           <Link href="/" className="group inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink">
             <Icon icon={ArrowLeft01Icon} size={13} className="transition-transform duration-200 ease-out-strong group-hover:-translate-x-0.5" /> Collection
@@ -458,16 +459,16 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
       </header>
 
       {importStatus && <p className="import-status mb-3 text-sm text-muted" role="status">{importStatus}</p>}
-      <div className={cn('studio-workspace grid items-start gap-4', editing && 'min-[900px]:grid-cols-[minmax(0,1fr)_320px]')}
+      <div className={cn('studio-workspace grid items-start gap-4 min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:items-stretch', editing && 'min-[900px]:grid-cols-[minmax(0,1fr)_320px]')}
         data-editing={editing || undefined}>
-        <section className={cn('studio-stage min-w-0 overflow-clip rounded-2xl border border-line-strong bg-surface shadow-[0_24px_60px_-30px_#000]', editing && 'max-[899px]:sticky max-[899px]:top-[var(--header-h)] max-[899px]:z-[4]')}
+        <section className={cn('studio-stage min-w-0 overflow-clip rounded-2xl border border-line-strong bg-surface shadow-[0_24px_60px_-30px_#000] min-[900px]:flex min-[900px]:min-h-0 min-[900px]:flex-col', editing && 'max-[899px]:sticky max-[899px]:top-[var(--header-h)] max-[899px]:z-[4]')}
           aria-label={theme.name + ' preview'}>
           <ThemePreview slug={slug} theme={theme} config={configured} error={error && !imported} appearance={appearance} onAppearanceChange={setAppearance} studio parent={parent} agents={agents} activity={activity} mob={values.mob}
             reasoning={isMinecraft ? reasoning : undefined}
             onMobChange={isMinecraft && sameTheme ? mob => updateValue('mob', mob) : undefined} />
         </section>
 
-        <aside className="studio-sidebar flex min-w-0 flex-col overflow-clip rounded-2xl border border-line bg-surface min-[900px]:h-[calc(var(--preview-height)+48px)]"
+        <aside className="studio-sidebar flex min-w-0 flex-col overflow-clip rounded-2xl border border-line bg-surface min-[900px]:h-full min-[900px]:min-h-0"
           id="customize" aria-label="Theme controls" hidden={!editing}>
           <div className="editor-bar flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-2 max-[899px]:sticky max-[899px]:top-[calc(var(--header-h)+var(--preview-height)+46px)] max-[899px]:z-[3]">
             <div className="editor-panels flex items-center gap-0.5" role="group" aria-label="Theme settings">

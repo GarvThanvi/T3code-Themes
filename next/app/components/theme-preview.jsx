@@ -277,7 +277,7 @@ export function ThemePreview({ slug, theme = themes[slug], config, error, appear
   }, [frame]);
 
   return (
-    <div className={studio ? 'preview flex min-w-0 flex-col' : 'preview group/preview relative flex min-w-0 flex-col'} data-theme={slug} data-preview-appearance={appearance} aria-busy={!ready && !error} ref={preview}>
+    <div className={studio ? 'preview flex min-w-0 flex-col min-[900px]:h-full min-[900px]:min-h-0' : 'preview group/preview relative flex min-w-0 flex-col'} data-theme={slug} data-preview-appearance={appearance} aria-busy={!ready && !error} ref={preview}>
       <div className={studio
         ? 'preview-toolbar flex h-[46px] items-center justify-between gap-3 border-b border-line bg-surface pl-3.5 pr-1.5'
         : 'preview-toolbar absolute right-2 top-2 z-10 flex items-center gap-2 rounded-[11px] bg-black/35 p-0.5 opacity-0 backdrop-blur-md transition-opacity duration-200 group-hover/preview:opacity-100 focus-within:opacity-100 max-sm:opacity-100'}>
@@ -291,8 +291,8 @@ export function ThemePreview({ slug, theme = themes[slug], config, error, appear
           </span>}
         <AppearanceControl label={theme.name + ' preview appearance'} appearance={appearance} onChange={onAppearanceChange} disabled={!ready} compact={!studio} />
       </div>
-      <div className={studio ? 'preview-viewport studio-viewport relative w-full flex-none overflow-hidden bg-[#101010]' : 'preview-viewport relative aspect-[1.6] min-h-44 w-full flex-none overflow-hidden bg-[#101010]'}
-        style={studio ? { height: 'var(--preview-height)' } : undefined} ref={viewport}>
+      <div className={studio ? 'preview-viewport studio-viewport relative h-[var(--preview-height)] w-full flex-none overflow-hidden bg-[#101010] min-[900px]:h-auto min-[900px]:min-h-0 min-[900px]:flex-1' : 'preview-viewport relative aspect-[1.6] min-h-44 w-full flex-none overflow-hidden bg-[#101010]'}
+        ref={viewport}>
         <iframe
           title={`Live ${theme.name} preview`}
           sandbox="allow-same-origin"
