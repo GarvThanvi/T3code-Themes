@@ -42,6 +42,8 @@ function configureTheme(base, values, slug) {
         --nightfall-snowmen: ${values.snowmen ? 1 : 0};
         --theme-motion-state: ${values.still ? 'paused' : 'running'};
       }
+      ${values.santa ? '' : '[data-workspace-area="conversation"] { --nightfall-sleigh: none; }'}
+      ${values.decorations ? '' : '[data-workspace-area="conversation"] { --nightfall-tree: none; --nightfall-gift-red: none; --nightfall-gift-green: none; }'}
       :root.dark, :root:not(.dark) { --nightfall-ledge: var(${values.accumulation ? '--nightfall-snowy' : '--nightfall-bare'}); }\n`,
     };
   }
@@ -532,6 +534,8 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
                       <fieldset className={fieldsetClass}><legend className={legendClass}>Decorations</legend>
                         <RangeField name="light-brightness" label="Light glow" value={values['light-brightness']} onChange={updateValue} />
                         <SwitchField label="Show snowmen" checked={values.snowmen} onChange={v => updateValue('snowmen',v)} />
+                        <SwitchField label="Trees and gifts" checked={values.decorations} onChange={v => updateValue('decorations', v)} />
+                        <SwitchField label="Santa flies past" checked={values.santa} onChange={v => updateValue('santa', v)} />
                       </fieldset>
                     </>}
                     {theme.motionLabel && (

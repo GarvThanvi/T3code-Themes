@@ -561,7 +561,7 @@ async function testNightfall(browser) {
   await page.locator('.studio-viewport').scrollIntoViewIfNeeded();
   await frame.locator('html:not([data-paused])').waitFor({ state: 'attached', timeout: 5000 });
   const dark = await look();
-  assert.equal(dark.canvas, 'rgb(16, 16, 16)');
+  assert.equal(dark.canvas, 'rgb(25, 24, 22)');
   assert.equal(dark.backdropImage, 'none');
   assert.equal(dark.backdropBefore, '""');
   assert.equal(dark.backdropAfter, '""');
@@ -577,7 +577,7 @@ async function testNightfall(browser) {
   assert.equal(dark.state, 'running');
   await page.getByRole('radio', { name: 'Light', exact: true }).check();
   const light = await look();
-  assert.equal(light.canvas, 'rgb(221, 230, 238)');
+  assert.equal(light.canvas, 'rgb(255, 248, 236)');
   assert.notEqual(light.snowSource, dark.snowSource);
   await page.getByRole('switch', { name: 'Pause snow and lights' }).click();
   assert.equal((await look()).state, 'paused');

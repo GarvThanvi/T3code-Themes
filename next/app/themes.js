@@ -39,11 +39,11 @@ export const themes = {
   },
   'nightfall-christmas': {
     name: 'Nightfall',
-    description: 'Window lights, continuous snowfall, and a provider-colored snowman for each subagent.',
-    studioDescription: 'Switch between a cozy winter night and a frosted morning.',
+    description: 'The Nightfall desktop app in T3 Code: snow, fairy lights, Santa past the moon, and a snowman for each subagent.',
+    studioDescription: 'Pick your weather and decorations, like the Nightfall app.',
     download: '/downloads/nightfall-christmas.json',
     motionLabel: 'Pause snow and lights',
-    defaults: { dark: '#101010', light: '#dde6ee', 'snow-intensity': 45, 'snow-speed': 35, 'light-brightness': 100, accumulation: true, snowmen: true },
+    defaults: { dark: '#191816', light: '#fff8ec', 'snow-intensity': 45, 'snow-speed': 35, 'light-brightness': 100, accumulation: true, snowmen: true, santa: true, decorations: true },
   },
   'minecraft-retro': {
     name: 'Minecraft Retro',
