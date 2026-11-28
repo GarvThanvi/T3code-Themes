@@ -5,6 +5,8 @@ import { getCatalog } from './lib/catalog';
 import { ThemeGallery } from './components/theme-gallery';
 import { NightPond } from './components/night-pond';
 import { DitherGlow } from './components/dither-glow';
+import { AsciiField } from './components/ascii-field';
+import { Reveal, RevealItem } from './components/reveal';
 import { button, cn, container, eyebrow } from './lib/cn';
 
 const steps = [
@@ -16,7 +18,14 @@ const steps = [
 export default async function Collection() {
   const catalog = (await getCatalog()).filter(theme => theme.listed !== false);
   return (
-    <main id="main">
+    <main id="main" className="relative isolate">
+      {/* Below the hero: a faint dot grid and a drifting ASCII field that brightens near the pointer. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 top-[640px] -z-20 sm:top-[760px]">
+        <div className="sticky top-0 h-screen w-full [mask-image:linear-gradient(to_bottom,transparent,#000_18%,#000_82%,transparent)]">
+          <div className="absolute inset-0 bg-[radial-gradient(circle,var(--line-strong)_1px,transparent_1.5px)] bg-[length:24px_24px] opacity-60" />
+          <AsciiField variant="ambient" className="absolute inset-0 block size-full" />
+        </div>
+      </div>
       <section aria-labelledby="hero-title"
         className="relative isolate -mt-[var(--header-h)] min-h-[640px] overflow-hidden pt-[var(--header-h)] sm:min-h-[760px]">
         <NightPond horizon={0.66}
@@ -51,25 +60,27 @@ export default async function Collection() {
       </section>
 
       <section id="themes" aria-labelledby="gallery-title" className={cn(container, 'relative -mt-10 pb-8')}>
-        <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <Reveal as="header" className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className={eyebrow}>01 · Collection</p>
-            <h2 id="gallery-title" className="mt-2 text-[28px] font-semibold tracking-[-0.035em] sm:text-[32px]">Themes for T3 Code</h2>
+            <RevealItem as="p" className={eyebrow}>01 · Collection</RevealItem>
+            <RevealItem as="h2" id="gallery-title" className="mt-2 text-[28px] font-semibold tracking-[-0.035em] sm:text-[36px]">Themes for T3 Code</RevealItem>
           </div>
-          <a href="#install" className="group inline-flex h-9 items-center gap-1.5 text-[13px] text-muted transition-colors hover:text-ink">
+          <RevealItem as="a" href="#install" className="group inline-flex h-9 items-center gap-1.5 text-[13px] text-muted transition-colors hover:text-ink">
             How to install <Icon icon={ArrowDown01Icon} size={14} aria-hidden="true" className="transition-transform duration-200 ease-out-strong group-hover:translate-y-0.5" />
-          </a>
-        </header>
-        <ThemeGallery catalog={catalog} />
+          </RevealItem>
+        </Reveal>
+        <Reveal delay={0.15}><RevealItem><ThemeGallery catalog={catalog} /></RevealItem></Reveal>
       </section>
 
       <section id="install" aria-labelledby="install-title" className={cn(container, 'py-16 sm:py-24')}>
-        <p className={eyebrow}>02 · Install</p>
-        <h2 id="install-title" className="mt-2 text-[28px] font-semibold tracking-[-0.035em] sm:text-[32px]">Install a theme</h2>
-        <p className="mt-2 max-w-lg text-muted">Three steps and you’re swimming. Switch between Light and Dark any time in <b className="font-medium text-ink-2">Settings → Appearance</b>.</p>
-        <ol className="mt-8 grid gap-3 md:grid-cols-3">
+        <Reveal>
+        <RevealItem as="p" className={eyebrow}>02 · Install</RevealItem>
+        <RevealItem as="h2" id="install-title" className="mt-2 text-[28px] font-semibold tracking-[-0.035em] sm:text-[36px]">Install a theme</RevealItem>
+        <RevealItem as="p" className="mt-2 max-w-lg text-muted">Three steps and you’re swimming. Switch between Light and Dark any time in <b className="font-medium text-ink-2">Settings → Appearance</b>.</RevealItem>
+        </Reveal>
+        <Reveal as="ol" className="mt-8 grid gap-3 md:grid-cols-3" stagger={0.1}>
           {steps.map(({ glyph, title, body }, index) => (
-            <li key={title} className="group relative overflow-hidden rounded-2xl border border-line bg-surface p-5 shadow-card">
+            <RevealItem as="li" key={title} className="group relative overflow-hidden rounded-2xl border border-line bg-surface/80 p-5 shadow-card backdrop-blur-sm">
               <div className="flex items-center justify-between">
                 <span className="grid size-9 place-items-center rounded-[10px] border border-line bg-surface-2 text-ink-2 transition-transform duration-300 ease-out-strong group-hover:-rotate-6">
                   <Icon icon={glyph} size={17} />
@@ -78,26 +89,28 @@ export default async function Collection() {
               </div>
               <strong className="mt-5 block text-[15px] font-semibold tracking-[-0.01em]">{title}</strong>
               <span className="mt-1 block text-sm leading-relaxed text-muted">{body}</span>
-            </li>
+            </RevealItem>
           ))}
-        </ol>
+        </Reveal>
       </section>
 
       <section id="about" aria-labelledby="about-title" className={cn(container, 'pb-20 sm:pb-28')}>
-        <div className="group relative isolate overflow-hidden rounded-3xl border border-line bg-surface p-8 shadow-card sm:p-12">
+        <Reveal className="group relative isolate overflow-hidden rounded-3xl border border-line bg-surface/80 p-8 shadow-card backdrop-blur-sm sm:p-12">
           <DitherGlow className="pointer-events-none absolute inset-0 -z-10 size-full text-accent opacity-25" />
-          <p className={eyebrow}>03 · Share</p>
-          <h2 id="about-title" className="mt-2 max-w-md text-balance text-[28px] font-semibold leading-tight tracking-[-0.035em] sm:text-[36px]">
+          <RevealItem as="p" className={eyebrow}>03 · Share</RevealItem>
+          <RevealItem as="h2" id="about-title" className="mt-2 max-w-md text-balance text-[28px] font-semibold leading-tight tracking-[-0.035em] sm:text-[40px]">
             Made something that <span className="pixel-word">moves</span>? Share a theme.
-          </h2>
-          <p className="mt-3 max-w-md text-muted">
+          </RevealItem>
+          <RevealItem as="p" className="mt-3 max-w-md text-muted">
             Sign in with GitHub, drop in your theme JSON and we’ll open the pull request for you.
-          </p>
-          <Link href="/submit" className={button({ variant: 'primary', className: 'group/cta mt-7 rounded-full pl-5 pr-4' })}>
-            Submit your theme JSON
-            <Icon icon={ArrowRight02Icon} size={16} aria-hidden="true" className="transition-transform duration-200 ease-out-strong group-hover/cta:translate-x-0.5" />
-          </Link>
-        </div>
+          </RevealItem>
+          <RevealItem className="mt-7">
+            <Link href="/submit" className={button({ variant: 'primary', className: 'group/cta rounded-full pl-5 pr-4' })}>
+              Submit your theme JSON
+              <Icon icon={ArrowRight02Icon} size={16} aria-hidden="true" className="transition-transform duration-200 ease-out-strong group-hover/cta:translate-x-0.5" />
+            </Link>
+          </RevealItem>
+        </Reveal>
       </section>
     </main>
   );

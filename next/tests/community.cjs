@@ -32,7 +32,7 @@ async function main() {
     const layout = await page.evaluate(() => {
       const header = document.querySelector('.site-header').getBoundingClientRect();
       const footer = document.querySelector('.site-footer').getBoundingClientRect();
-      return { top: header.top, bottomGap: innerHeight - footer.bottom, leftGap: footer.left - header.left, rightGap: footer.right - header.right };
+      return { top: header.top, bottomGap: Math.round(Math.max(innerHeight, document.documentElement.scrollHeight) - (footer.bottom + scrollY)), leftGap: footer.left - header.left, rightGap: footer.right - header.right };
     });
     assert.deepEqual(layout, { top: 0, bottomGap: 0, leftGap: 0, rightGap: 0 });
     await page.goto(site);

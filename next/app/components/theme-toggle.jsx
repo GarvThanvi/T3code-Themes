@@ -1,9 +1,7 @@
 'use client';
 
-import { Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons';
-import { Icon } from './glyph';
-import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { button } from '../lib/cn';
 
@@ -17,17 +15,12 @@ function readAppearance() {
 }
 
 /**
- * The circle reveal follows Skiper UI's theme toggle (skiper-ui.com, skiper26):
- * a View Transition whose new snapshot is clipped to a circle growing out of
- * the button. Browsers without View Transitions switch instantly.
+ * Switches appearance with a slanted wipe (a View Transition clipped by a
+ * moving polygon, after jh3y's demo). Press D anywhere to switch.
+ * Browsers without View Transitions switch instantly.
  */
 export function ThemeToggle() {
   const [appearance, setAppearance] = useState(null);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    setAppearance(readAppearance());
-  }, []);
 
   function apply(next) {
     document.documentElement.dataset.appearance = next;
@@ -40,34 +33,33 @@ export function ThemeToggle() {
     const root = document.documentElement;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!document.startViewTransition || reduced) return apply(next);
-    const { left, top, width, height } = ref.current.getBoundingClientRect();
-    const x = left + width / 2;
-    const y = top + height / 2;
-    root.style.setProperty('--reveal-x', x + 'px');
-    root.style.setProperty('--reveal-y', y + 'px');
-    root.style.setProperty('--reveal-r', Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 'px');
     root.dataset.themeTransition = '';
     const transition = document.startViewTransition(() => flushSync(() => apply(next)));
     transition.finished.finally(() => delete root.dataset.themeTransition);
   }
 
+  useEffect(() => {
+    setAppearance(readAppearance());
+    const onKey = event => {
+      if (event.key.toLowerCase() !== 'd' || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      if (event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      toggle();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const dark = appearance !== 'light';
   return (
-    <button ref={ref} type="button" onClick={toggle}
+    <button type="button" onClick={toggle}
       aria-label={dark ? 'Switch to light appearance' : 'Switch to dark appearance'}
-      title={dark ? 'Light appearance' : 'Dark appearance'}
-      className={button({ variant: 'secondary', size: 'icon', className: 'relative overflow-hidden rounded-full' })}>
-      <AnimatePresence initial={false} mode="popLayout">
-        {appearance && (
-          <motion.span key={dark ? 'moon' : 'sun'} className="grid place-items-center"
-            initial={{ opacity: 0, scale: 0.6, rotate: -60, filter: 'blur(3px)' }}
-            animate={{ opacity: 1, scale: 1, rotate: 0, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, scale: 0.6, rotate: 60, filter: 'blur(3px)' }}
-            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}>
-            {dark ? <Icon icon={Moon02Icon} size={16} strokeWidth={1.8} aria-hidden="true" /> : <Icon icon={Sun03Icon} size={16} strokeWidth={1.8} aria-hidden="true" />}
-          </motion.span>
-        )}
-      </AnimatePresence>
+      title="Switch appearance (D)"
+      className={button({ variant: 'secondary', size: 'icon', className: 'rounded-full' })}>
+      <motion.svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" initial={false}
+        animate={{ rotate: dark ? 0 : 180 }} transition={{ type: 'spring', duration: 0.7, bounce: 0.2 }}>
+        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" />
+      </motion.svg>
     </button>
   );
 }
