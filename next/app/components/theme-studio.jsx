@@ -1,6 +1,7 @@
 'use client';
 
-import { ChevronRight, Maximize2, PanelLeft, RotateCcw, Search, Upload, X } from 'lucide-react';
+import { ArrowExpand01Icon, ArrowRight01Icon, Cancel01Icon, RotateLeft01Icon, Search01Icon, SidebarLeftIcon, Upload04Icon } from '@hugeicons/core-free-icons';
+import { Icon } from './icon';
 import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { minecraftMobs, pondProviders, themes } from '../themes';
@@ -206,7 +207,7 @@ function SubagentTest({ parent, setParent, agents, running, spawn, finish, disab
                 <button className={button({ variant: 'secondary', size: 'sm', className: 'open-theme rounded-full pr-2' })} type="button" onClick={() => finish(agent.id)} aria-label={'Finish ' + agent.provider + ' subagent'} title={'Finish ' + agent.provider + ' subagent'}>
                   <span className="relative grid size-2 place-items-center"><span className="absolute size-2 animate-ping rounded-full bg-emerald-500/60" /><ProviderDot provider={agent.provider} /></span>
                   {agent.provider}
-                  <X size={13} aria-hidden="true" className="text-muted" />
+                  <Icon icon={Cancel01Icon} size={13} aria-hidden="true" className="text-muted" />
                 </button>
               </motion.li>
             ))}
@@ -410,9 +411,9 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
         </div>
         <div className="studio-header-actions flex flex-wrap items-center gap-2">
           <input type="file" accept=".json,application/json" ref={fileInput} onChange={importTheme} aria-label="Import theme file" hidden />
-          <button type="button" className={button({ className: 'open-theme max-[500px]:px-3 max-[500px]:text-[13px]' })} onClick={() => fileInput.current.click()}><Upload size={15} aria-hidden="true" /> Import JSON</button>
+          <button type="button" className={button({ className: 'open-theme max-[500px]:px-3 max-[500px]:text-[13px]' })} onClick={() => fileInput.current.click()}><Icon icon={Upload04Icon} size={15} aria-hidden="true" /> Import JSON</button>
           <button type="button" className={button({ className: 'open-theme max-[500px]:px-3 max-[500px]:text-[13px]' })} aria-expanded={editing} aria-controls="customize" onClick={() => setEditing(current => !current)}>
-            {editing ? <Maximize2 size={15} aria-hidden="true" /> : <PanelLeft size={15} aria-hidden="true" />}
+            {editing ? <Icon icon={ArrowExpand01Icon} size={15} aria-hidden="true" /> : <Icon icon={SidebarLeftIcon} size={15} aria-hidden="true" />}
             {editing ? 'Full preview' : 'Customize'}
           </button>
           <a className={button({ variant: 'ghost', className: 'install-link max-[500px]:px-3 max-[500px]:text-[13px]' })} href="#install">Install</a>
@@ -445,7 +446,7 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
                 </button>
               ))}
             </div>
-            {base && <button className={button({ variant: 'ghost', size: 'icon', className: 'editor-reset size-8 rounded-lg [&:not(:disabled):active_svg]:-rotate-90 [&_svg]:transition-transform [&_svg]:duration-300' })} type="reset" form="theme-settings" disabled={!canReset} title="Reset theme" aria-label="Reset"><RotateCcw size={14} aria-hidden="true" /></button>}
+            {base && <button className={button({ variant: 'ghost', size: 'icon', className: 'editor-reset size-8 rounded-lg [&:not(:disabled):active_svg]:-rotate-90 [&_svg]:transition-transform [&_svg]:duration-300' })} type="reset" form="theme-settings" disabled={!canReset} title="Reset theme" aria-label="Reset"><Icon icon={RotateLeft01Icon} size={14} aria-hidden="true" /></button>}
           </div>
           <div className="editor-scroll min-h-0 px-3.5 pb-5 pt-4 min-[900px]:flex-1 min-[900px]:overflow-auto min-[900px]:[scrollbar-gutter:stable] [scrollbar-width:thin]" ref={editorScroll}>
             {error && !imported ? (
@@ -456,19 +457,19 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
                   <div className="palette-fields" id="theme-colors" hidden={activePanel !== 'colors'}>
                     <p className="editor-mode mb-2 font-mono text-[11px] uppercase tracking-[0.12em] text-faint">{appearance === 'dark' ? 'Dark palette' : 'Light palette'}</p>
                     <label className="editor-search mb-3 flex h-9 items-center gap-2 rounded-[10px] border border-line bg-surface-2 px-2.5 text-faint transition-colors focus-within:border-accent">
-                      <Search size={14} aria-hidden="true" />
+                      <Icon icon={Search01Icon} size={14} aria-hidden="true" />
                       <input type="search" placeholder="Find a color" aria-label="Find a color" value={colorSearch} onChange={event => setColorSearch(event.target.value)}
                         className="h-full w-full min-w-0 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint focus-visible:outline-none" />
                     </label>
                     {showBackgrounds && <details className="palette-group group border-t border-line py-1" key={search + ':background'} open>
-                      <summary className="flex min-h-9 list-none items-center gap-1.5 text-[13px] font-medium [&::-webkit-details-marker]:hidden"><ChevronRight size={14} aria-hidden="true" className="text-faint transition-transform duration-200 ease-out-strong group-open:rotate-90" /> Background</summary>
+                      <summary className="flex min-h-9 list-none items-center gap-1.5 text-[13px] font-medium [&::-webkit-details-marker]:hidden"><Icon icon={ArrowRight01Icon} size={14} aria-hidden="true" className="text-faint transition-transform duration-200 ease-out-strong group-open:rotate-90" /> Background</summary>
                       {backgrounds.map(([name, label]) => (
                         <ColorField key={name} name={name} label={label} value={imported && !motionChanged ? swatchValue(imported.variants?.[name]?.canvas || (name === 'dark' && imported.canvas), values[name]) : values[name]} draft={drafts[name]} onSwatch={updateSwatch} onHex={updateHex} onCommit={clearDraft} />
                       ))}
                     </details>}
                     {visibleGroups.map(([group, tokens]) => (
                       <details className="palette-group group border-t border-line py-1" key={search + ':' + group} open={Boolean(search) || group === 'Workspace'}>
-                        <summary className="flex min-h-9 list-none items-center gap-1.5 text-[13px] font-medium [&::-webkit-details-marker]:hidden"><ChevronRight size={14} aria-hidden="true" className="text-faint transition-transform duration-200 ease-out-strong group-open:rotate-90" /> {group}</summary>
+                        <summary className="flex min-h-9 list-none items-center gap-1.5 text-[13px] font-medium [&::-webkit-details-marker]:hidden"><Icon icon={ArrowRight01Icon} size={14} aria-hidden="true" className="text-faint transition-transform duration-200 ease-out-strong group-open:rotate-90" /> {group}</summary>
                         {tokens.map(token => renderPaletteField(token, labelToken(token)))}
                       </details>
                     ))}

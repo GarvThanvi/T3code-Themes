@@ -17,10 +17,11 @@ const FPS = 30;
 
 const palettes = {
   dark: {
-    sky: ['#07080b', '#0a1020', '#0e1a36', '#13244d', '#1b3266'],
-    water: ['#07080b', '#080d19', '#0b1427', '#0f1c38'],
-    star: '#e8eeff', starDim: '#6f80ad', moon: '#f3ecd3', moonDim: '#9c977f',
-    wave: '#28406f', waveHi: '#7f9cdd', glint: '#f3ecd3', ripple: '#9db5ee',
+    sky: ['#0a0a0a', '#0f0f10', '#141416', '#19191c', '#1f1f23'],
+    water: ['#0a0a0a', '#0d0d0f', '#111114', '#16161a'],
+    star: '#f2f2f0', starDim: '#4b4b50', moon: '#f4ecd6', moonDim: '#857f70',
+    stars: ['#ff8a4c', '#ff7ab6', '#7aa7ff', '#7ee08a', '#ffd166', '#b79cff', '#f2f2f0', '#f2f2f0'],
+    wave: '#2b2b30', waveHi: '#7aa7ff', glint: '#ffd166', ripple: '#7ee08a',
     koi: [
       { body: '#f08a4b', spot: '#f6efe2', fin: '#a65a33' }, // Claude
       { body: '#eef0f4', spot: '#2a2d34', fin: '#8b909c' }, // OpenAI
@@ -32,7 +33,7 @@ const palettes = {
   light: {
     sky: ['#f5f4f0', '#e6eef6', '#d5e4f3', '#c1d8ef', '#a9c9ea'],
     water: ['#f5f4f0', '#e2ece9', '#cfe1dd', '#b9d4cf'],
-    star: '#ffffff', starDim: '#ffffff', moon: '#f2a23c', moonDim: '#f6c477',
+    star: '#ffffff', starDim: '#ffffff', moon: '#f2a23c', moonDim: '#f6c477', stars: ['#ffffff'],
     cloud: '#b4cbe4', wave: '#8fb7ae', waveHi: '#5f948a', glint: '#ffffff', ripple: '#4f8a80',
     koi: [
       { body: '#e86a2c', spot: '#fff7ec', fin: '#b9531f' },
@@ -143,8 +144,8 @@ function createScene(canvas, host, options) {
     canvas.style.height = height + 'px';
     const cols = Math.ceil(width / s.cell);
     const rows = Math.ceil(height / s.cell);
-    const mono = getComputedStyle(document.documentElement).getPropertyValue('--font-geist-mono').trim();
-    font = `500 ${s.cell - 1}px ${mono || 'ui-monospace'}, ui-monospace, monospace`;
+    const mono = getComputedStyle(document.documentElement).getPropertyValue('--font-departure').trim();
+    font = `400 ${s.cell + 1}px ${mono || 'ui-monospace'}, ui-monospace, monospace`;
     const resized = cols !== s.cols || rows !== s.rows;
     s.cols = cols;
     s.rows = rows;
@@ -155,7 +156,7 @@ function createScene(canvas, host, options) {
       for (let cy = 0; cy < s.horizon - 2; cy++) {
         for (let cx = 0; cx < cols; cx++) {
           const roll = hash(cx * 1.3, cy * 2.1);
-          if (roll > 0.972) s.stars.push({ x: cx, y: cy, phase: hash(cy, cx) * 6.28, speed: 0.6 + hash(cx, cy * 3) * 1.8, big: roll > 0.994 });
+          if (roll > 0.972) s.stars.push({ x: cx, y: cy, phase: hash(cy, cx) * 6.28, speed: 0.6 + hash(cx, cy * 3) * 1.8, big: roll > 0.994, hue: Math.floor(hash(cx * 7, cy) * 8) });
         }
       }
     }
@@ -202,7 +203,7 @@ function createScene(canvas, host, options) {
       const twinkle = 0.5 + 0.5 * Math.sin(s.t * star.speed + star.phase);
       if (twinkle < 0.18) continue;
       const char = star.big ? (twinkle > 0.8 ? '+' : '*') : twinkle > 0.85 ? '*' : '·';
-      glyph(star.x, star.y, char, twinkle > 0.6 || star.big ? palette.star : palette.starDim);
+      glyph(star.x, star.y, char, twinkle > 0.6 || star.big ? palette.stars[star.hue % palette.stars.length] : palette.starDim);
     }
   }
 

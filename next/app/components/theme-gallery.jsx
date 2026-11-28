@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowUpRight, Download, Heart, Search } from 'lucide-react';
+import { ArrowUpRight01Icon, Download04Icon, FavouriteIcon, Search01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from './icon';
 import { signIn } from 'next-auth/react';
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
@@ -175,7 +176,7 @@ export function ThemeGallery({ catalog }) {
     <>
       <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <label className={cn(field, 'group flex h-10 items-center gap-2 rounded-full pl-3.5 pr-2 focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--accent-soft)] md:w-72')}>
-          <Search size={15} aria-hidden="true" className="shrink-0 text-faint transition-colors group-focus-within:text-ink" />
+          <Icon icon={Search01Icon} size={15} aria-hidden="true" className="shrink-0 text-faint transition-colors group-focus-within:text-ink" />
           <input ref={searchRef} type="search" aria-label="Search themes" placeholder="Search themes" value={query} onChange={event => setQuery(event.target.value)}
             className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint focus-visible:outline-none" />
           <kbd aria-hidden="true" className="hidden h-6 min-w-6 place-items-center rounded-md border border-line bg-surface-2 px-1.5 font-mono text-[11px] text-faint group-focus-within:hidden sm:grid">/</kbd>
@@ -207,7 +208,7 @@ export function ThemeGallery({ catalog }) {
                     <Link className="theme-title group/title flex items-center justify-between gap-3 rounded-md" href={'/' + slug}>
                       <h2 id={slug + '-title'} className="text-[17px] font-semibold tracking-[-0.025em]">{theme.name}</h2>
                       <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full border border-line text-muted transition-[transform,color,background-color,border-color] duration-200 ease-out-strong group-hover/title:-translate-y-px group-hover/title:translate-x-px group-hover/title:border-ink group-hover/title:bg-ink group-hover/title:text-bg">
-                        <ArrowUpRight size={14} />
+                        <Icon icon={ArrowUpRight01Icon} size={14} />
                       </span>
                     </Link>
                     <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{theme.description}</p>
@@ -240,14 +241,14 @@ export function ThemeGallery({ catalog }) {
                     <motion.span key={bursts[slug] || 0} className="grid place-items-center"
                       initial={bursts[slug] ? { scale: 0.6 } : false} animate={{ scale: 1 }}
                       transition={{ type: 'spring', duration: 0.45, bounce: 0.5 }}>
-                      <Heart size={15} strokeWidth={1.9} fill={counts?.liked ? 'currentColor' : 'none'} aria-hidden="true" />
+                      <Icon icon={FavouriteIcon} size={15} strokeWidth={1.9} className={counts?.liked ? '[&_path]:fill-current' : undefined} />
                     </motion.span>
                     <Rolling value={counts?.likes ?? '–'} />
                   </button>
                   <a href={'/api/theme-download/' + slug} download onClick={event => download(event, slug)}
                     aria-disabled={busy || undefined} aria-label={'Download ' + theme.name + ' JSON'}
                     className="group/dl inline-flex h-9 items-center gap-2 rounded-lg pl-2.5 pr-1.5 text-[13px] font-medium text-ink-2 transition-[color,background-color,transform] duration-150 ease-out-strong hover:bg-surface-2 hover:text-ink active:scale-[.97]">
-                    <Download size={15} strokeWidth={1.9} aria-hidden="true" className="transition-transform duration-200 ease-out-strong group-hover/dl:translate-y-px" />
+                    <Icon icon={Download04Icon} size={15} strokeWidth={1.9} aria-hidden="true" className="transition-transform duration-200 ease-out-strong group-hover/dl:translate-y-px" />
                     <span>Download</span>
                     <span className="download-count rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-muted"><Rolling value={counts?.downloads ?? '–'} /></span>
                   </a>

@@ -2,12 +2,13 @@
 
 import * as Slider from '@radix-ui/react-slider';
 import * as Switch from '@radix-ui/react-switch';
-import { Download, Moon, Sun } from 'lucide-react';
+import { Download04Icon, Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons';
+import { Icon as Glyph } from './icon';
 import { motion } from 'motion/react';
 import { useId } from 'react';
 import { button, cn } from '../lib/cn';
 
-const appearances = [{ value: 'light', label: 'Light', Icon: Sun }, { value: 'dark', label: 'Dark', Icon: Moon }];
+const appearances = [{ value: 'light', label: 'Light', glyph: Sun03Icon }, { value: 'dark', label: 'Dark', glyph: Moon02Icon }];
 const thumbSpring = { type: 'spring', duration: 0.32, bounce: 0.15 };
 
 export function AppearanceControl({ label, appearance, onChange, disabled, compact = false }) {
@@ -18,7 +19,7 @@ export function AppearanceControl({ label, appearance, onChange, disabled, compa
       disabled={disabled}
     >
       <legend className="sr-only">{label}</legend>
-      {appearances.map(({ value, label: mode, Icon }) => {
+      {appearances.map(({ value, label: mode, glyph }) => {
         const checked = appearance === value;
         return (
           <label key={value} className="relative" title={compact ? mode + ' appearance' : undefined}>
@@ -40,7 +41,7 @@ export function AppearanceControl({ label, appearance, onChange, disabled, compa
               'peer-hover:text-ink peer-checked:text-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent',
               compact ? 'h-7 w-8 max-sm:h-9 max-sm:w-9' : 'h-8 min-w-16 px-2.5 max-sm:h-10',
             )}>
-              <Icon size={14} strokeWidth={1.8} aria-hidden="true" />{!compact && <span className="max-[500px]:sr-only">{mode}</span>}
+              <Glyph icon={glyph} size={14} strokeWidth={1.8} />{!compact && <span className="max-[500px]:sr-only">{mode}</span>}
             </span>
           </label>
         );
@@ -50,7 +51,7 @@ export function AppearanceControl({ label, appearance, onChange, disabled, compa
 }
 
 export function DownloadAction({ href, disabled, form }) {
-  const content = <><Download size={16} aria-hidden="true" /> Download JSON</>;
+  const content = <><Glyph icon={Download04Icon} size={16} aria-hidden="true" /> Download JSON</>;
   const className = button({ variant: 'primary', className: 'download max-[500px]:px-3 max-[500px]:text-[13px]' });
   return href ? (
     <a className={className} href={href} download>{content}</a>

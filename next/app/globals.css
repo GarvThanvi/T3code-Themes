@@ -4,22 +4,29 @@
 @custom-variant dark (&:where([data-appearance="dark"], [data-appearance="dark"] *));
 
 :root {
-  color-scheme: light dark;
-  --bg: light-dark(#f5f4f0, #07080b);
-  --surface: light-dark(#ffffff, #0d0f14);
-  --surface-2: light-dark(#efeee9, #13161d);
-  --surface-3: light-dark(#e7e5df, #1a1e27);
-  --line: light-dark(#e3e1da, #1b1e27);
-  --line-strong: light-dark(#d2cfc6, #2a2f3b);
-  --ink: light-dark(#111216, #eceef3);
-  --ink-2: light-dark(#34363c, #c4c8d2);
-  --muted: light-dark(#696b72, #8b909d);
-  --faint: light-dark(#9c9ea5, #555b68);
-  --accent: light-dark(#2d5bd0, #8fb3ff);
-  --accent-soft: light-dark(#e3eafc, #141c30);
-  --accent-ink: light-dark(#ffffff, #070a12);
-  --love: light-dark(#d1356b, #ff8db3);
-  --shadow-card: light-dark(0 1px 2px #1112160a, 0 1px 2px #0006);
+  color-scheme: dark;
+  --bg: light-dark(#f4f3ef, #0a0a0a);
+  --surface: light-dark(#ffffff, #111111);
+  --surface-2: light-dark(#eceae4, #171717);
+  --surface-3: light-dark(#e2e0d9, #1f1f1f);
+  --line: light-dark(#e0ddd5, #1f1f1f);
+  --line-strong: light-dark(#cfcbc1, #2e2e2e);
+  --ink: light-dark(#111111, #f2f2f0);
+  --ink-2: light-dark(#333333, #cfcfcb);
+  --muted: light-dark(#66655f, #8c8c88);
+  --faint: light-dark(#9c9a93, #57575a);
+  --accent: light-dark(#e2622b, #ff8a4c);
+  --accent-soft: light-dark(#fbe3d7, #2a1a12);
+  --accent-ink: light-dark(#ffffff, #140a04);
+  --love: light-dark(#d1356b, #ff7ab6);
+  --shadow-card: light-dark(0 1px 2px #1111110d, 0 1px 0 #ffffff08 inset);
+  /* The ASCII palette: colorful glyphs on a dark ground. */
+  --ascii-orange: #ff8a4c;
+  --ascii-pink: #ff7ab6;
+  --ascii-blue: #7aa7ff;
+  --ascii-green: #7ee08a;
+  --ascii-yellow: #ffd166;
+  --ascii-violet: #b79cff;
 }
 :root[data-appearance="light"] { color-scheme: light; }
 :root[data-appearance="dark"] { color-scheme: dark; }
@@ -39,9 +46,14 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
   --color-love: var(--love);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-serif: var(--font-instrument-serif), Georgia, serif;
+  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-departure), ui-monospace, monospace;
+  --color-ascii-orange: var(--ascii-orange);
+  --color-ascii-pink: var(--ascii-pink);
+  --color-ascii-blue: var(--ascii-blue);
+  --color-ascii-green: var(--ascii-green);
+  --color-ascii-yellow: var(--ascii-yellow);
+  --color-ascii-violet: var(--ascii-violet);
   --shadow-card: var(--shadow-card);
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
@@ -64,7 +76,6 @@
   html { -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; }
   body {
     @apply flex min-h-dvh flex-col bg-bg font-sans text-[15px] leading-relaxed text-ink antialiased;
-    font-feature-settings: "ss01", "cv11";
   }
   ::selection { background: var(--accent); color: var(--accent-ink); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
@@ -99,3 +110,16 @@
 
 :root { --header-h: 102px; }
 @media (min-width: 640px) { :root { --header-h: 64px; } }
+
+/* An accent word set in the pixel font with the ASCII colors running through it. */
+.pixel-word {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 0.86em;
+  letter-spacing: -0.02em;
+  word-spacing: -0.35em;
+  background: linear-gradient(90deg, var(--ascii-orange), var(--ascii-pink) 35%, var(--ascii-violet) 65%, var(--ascii-blue));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

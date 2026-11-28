@@ -2,8 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import Link from 'next/link';
 import localFont from 'next/font/local';
-import { GeistSans } from 'geist/font/sans';
-import { GeistMono } from 'geist/font/mono';
+import { Bricolage_Grotesque } from 'next/font/google';
 import { HeaderShell, SiteNavigation } from './components/site-controls';
 import { PreviewStylesProvider } from './components/preview-styles';
 import { appearanceScript } from './components/theme-toggle';
@@ -11,12 +10,12 @@ import { githubSignInAvailable } from './lib/github-auth';
 import { cn, container } from './lib/cn';
 import './globals.css';
 
-const instrumentSerif = localFont({
-  src: [
-    { path: '../public/assets/instrument-serif.woff2', style: 'normal', weight: '400' },
-    { path: '../public/assets/instrument-serif-italic.woff2', style: 'italic', weight: '400' },
-  ],
-  variable: '--font-instrument-serif',
+const bricolage = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-bricolage', display: 'swap' });
+
+// Departure Mono by Helena Zhang, SIL Open Font License 1.1.
+const departure = localFont({
+  src: '../public/assets/departure-mono.woff2',
+  variable: '--font-departure',
   display: 'swap',
 });
 
@@ -28,8 +27,8 @@ export const metadata = {
 
 export const viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f5f4f0' },
-    { media: '(prefers-color-scheme: dark)', color: '#07080b' },
+    { media: '(prefers-color-scheme: light)', color: '#0a0a0a' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
   ],
 };
 
@@ -42,7 +41,7 @@ function Wordmark() {
           <circle cx="16" cy="16" r="3.6" fill="currentColor" className="origin-center [transform-box:fill-box] transition-transform duration-300 ease-out-strong group-hover:scale-125" />
         </svg>
       </span>
-      <span>T3 Code <span className="font-serif text-[17px] font-normal italic tracking-normal text-muted">themes</span></span>
+      <span className="tracking-[-0.03em]">T3 Code <span className="font-mono text-[13px] font-normal tracking-normal text-muted">themes</span></span>
     </Link>
   );
 }
@@ -50,7 +49,7 @@ function Wordmark() {
 export default async function RootLayout({ children }) {
   const previewCss = await readFile(join(process.cwd(), 'app', 'preview-frame.css'), 'utf8');
   return (
-    <html lang="en" suppressHydrationWarning className={cn(GeistSans.variable, GeistMono.variable, instrumentSerif.variable)}>
+    <html lang="en" suppressHydrationWarning className={cn(bricolage.variable, departure.variable)}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: appearanceScript }} />
       </head>

@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowUpRight, GitPullRequest } from 'lucide-react';
+import { ArrowUpRight01Icon, GitPullRequestIcon } from '@hugeicons/core-free-icons';
+import { Icon } from '../components/icon';
 import { signIn } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
@@ -121,7 +122,7 @@ export function SubmitTheme({ session, canSignIn }) {
 
   if (!session) return canSignIn && (
     <div className="grid max-w-xl justify-items-start gap-4 rounded-2xl border border-line bg-surface p-6 shadow-card sm:p-8">
-      <span className="grid size-10 place-items-center rounded-xl bg-ink text-bg"><GitPullRequest size={18} aria-hidden="true" /></span>
+      <span className="grid size-10 place-items-center rounded-xl bg-ink text-bg"><Icon icon={GitPullRequestIcon} size={18} aria-hidden="true" /></span>
       <div>
         <h2 className="text-lg font-semibold tracking-[-0.02em]">Your theme, one pull request away</h2>
         <p className="mt-1 text-sm leading-relaxed text-muted">Sign in, paste your JSON and the gallery opens the pull request from your account. Nothing is published until it’s reviewed.</p>
@@ -191,7 +192,7 @@ export function SubmitTheme({ session, canSignIn }) {
         )}
         <div className="submit-actions flex flex-wrap gap-2">
           {pullRequest ? (
-            <a className={button({ variant: 'primary', className: 'download rounded-full' })} href={pullRequest}>View pull request <ArrowUpRight size={15} aria-hidden="true" /></a>
+            <a className={button({ variant: 'primary', className: 'download rounded-full' })} href={pullRequest}>View pull request <Icon icon={ArrowUpRight01Icon} size={15} aria-hidden="true" /></a>
           ) : (
             <button type="submit" className={button({ variant: 'primary', className: 'download rounded-full' })} disabled={busy || permissionRequired}>
               {busy ? 'Working…' : 'Validate and open pull request'}
@@ -200,12 +201,12 @@ export function SubmitTheme({ session, canSignIn }) {
         </div>
       </form>
       <aside className="submit-pr grid justify-items-start gap-3 rounded-2xl border border-line bg-surface-2/60 p-5 sm:p-7">
-        <span className="grid size-9 place-items-center rounded-[10px] border border-line bg-surface text-ink-2"><GitPullRequest size={17} aria-hidden="true" /></span>
+        <span className="grid size-9 place-items-center rounded-[10px] border border-line bg-surface text-ink-2"><Icon icon={GitPullRequestIcon} size={17} aria-hidden="true" /></span>
         <h2 className="text-base font-semibold tracking-[-0.02em]">Theme review</h2>
         <p className="text-[13.5px] leading-relaxed text-muted">The form checks your JSON before opening a pull request under your GitHub account. GitHub Actions then tests the gallery and studio downloads.</p>
         <p className="text-[13.5px] leading-relaxed text-muted">Plain color-only themes are discouraged. A little motion goes a long way.</p>
         <a className="group mt-1 inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink" href="https://github.com/wrestle-R/T3code-Themes/blob/main/CONTRIBUTING.md">
-          Read the contribution guide <ArrowUpRight size={14} aria-hidden="true" className="transition-transform duration-200 ease-out-strong group-hover:-translate-y-px group-hover:translate-x-px" />
+          Read the contribution guide <Icon icon={ArrowUpRight01Icon} size={14} aria-hidden="true" className="transition-transform duration-200 ease-out-strong group-hover:-translate-y-px group-hover:translate-x-px" />
         </a>
       </aside>
     </div>

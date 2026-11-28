@@ -140,6 +140,7 @@ function renderSprites() {
     return { url: canvas.toDataURL('image/png'), w: cols * cell, h: rows * cell, frames: frames.length };
   }
 
+  const RAINBOW = ['#ff8a4c', '#ff7ab6', '#7aa7ff', '#7ee08a', '#ffd166', '#b79cff'];
   const loop = n => Array.from({ length: n }, (_, f) => (f / n) * Math.PI * 2);
 
   // Dithered sky and water gradients, one pixel per dither cell (scaled up with pixelated rendering).
@@ -163,7 +164,7 @@ function renderSprites() {
     return canvas.toDataURL('image/png');
   }
 
-  function starTile(size, density, glyphs, alpha = 1) {
+  function starTile(size, density, glyphs, alpha = 1, colors = ['#fff']) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
     const ctx = canvas.getContext('2d');
@@ -175,6 +176,7 @@ function renderSprites() {
       const x = 6 + hash(i, 1) * (size - 12);
       const y = 6 + hash(i, 2) * (size - 12);
       ctx.globalAlpha = (0.3 + hash(i, 3) * 0.6) * alpha;
+      ctx.fillStyle = colors[Math.floor(hash(i, 6) * colors.length)];
       ctx.fillText(glyphs[Math.floor(hash(i, 4) * glyphs.length)], x, y);
     }
     return canvas.toDataURL('image/png');
@@ -210,16 +212,13 @@ function renderSprites() {
     shark: draw(loop(8).map(phase => swimmer(34, 11, 32, sharkShape, phase, [0.88, false, 0.03])), 34, 11, 9),
     jelly: draw(loop(8).map(phase => jelly(13, 24, phase)), 13, 24, 8),
     school: draw(loop(4).map(phase => school(23, 11, phase)), 23, 11, 9),
-    nightSky: gradient(320, 130, [null, '#0b1226', '#0f1b3a', '#152752', '#1d3468'], true),
-    daySky: gradient(320, 130, [null, '#dde9f4', '#cadff1', '#b6d3ee', '#9ec4e9'], true),
-    nightWater: gradient(320, 90, [null, '#0a1428', '#0e1c38', '#132650']),
-    dayWater: gradient(320, 90, [null, '#d5e8e4', '#c2ddd8', '#acd0c9']),
-    reefDark: gradient(320, 200, [null, '#071425', '#0a1c33', '#0d2440', '#112c4d']),
-    reefLight: gradient(320, 200, [null, '#d8ecf0', '#c5e2e9', '#b0d7e1', '#9bcbd8']),
-    abyssDark: gradient(320, 200, [null, '#120b24', '#1a1033', '#231543', '#2d1a55']),
-    abyssLight: gradient(320, 200, [null, '#ece5f7', '#e0d6f3', '#d3c6ee', '#c5b5e8']),
-    stars: starTile(300, 30, ['·', '·', '·', '+', '*', '.']),
-    bubbles: starTile(360, 9, ['o', '°', '.', 'o', '·'], 0.6),
+    nightSky: gradient(320, 130, [null, '#0f0f11', '#141417', '#19191d', '#1f1f24'], true),
+    nightWater: gradient(320, 90, [null, '#0e0e10', '#121215', '#17171b']),
+    reefDark: gradient(320, 200, [null, '#0d0e10', '#111215', '#15171b', '#1a1c21']),
+    abyssDark: gradient(320, 200, [null, '#0e0d10', '#131116', '#18151c', '#1d1922']),
+    stars: starTile(300, 30, ['·', '·', '+', '*', '*', '.'], 1, RAINBOW),
+    bubbles: starTile(360, 10, ['o', '°', '.', 'o', '·'], 0.75, RAINBOW),
+    glyphs: starTile(420, 22, ['+', '*', 'x', '~', '·', 'o', '%', '#'], 0.55, RAINBOW),
     moon: moon(9),
   };
 }
@@ -273,7 +272,6 @@ ${slots.map(slot => slot.el).join(',\n')} {
   transition: transform 1.6s cubic-bezier(.32, .72, 0, 1), opacity .6s ease;
   animation-play-state: var(--theme-motion-state, running) !important;
 }
-:root:not(.dark) :is(${slots.map(slot => slot.el).join(', ')}) { background: var(--creature-light); opacity: .85; }
 /* Click anywhere in the chat and everything darts away. */
 ${slots.map((slot, i) => `${slot.active} { transform: translate(${[[14, -18], [-16, 14], [18, 16], [-14, -16]][i].map(v => v + 'cqmin').join(', ')}) scale(${i % 2 ? 0.92 : 1.06}); transition: transform 220ms cubic-bezier(.23, 1, .32, 1); }`).join('\n')}
 ${extra}
@@ -320,6 +318,17 @@ function riseTrack(name, { x, sway = 4 }) {
   return `@keyframes ${name} { ${steps.map((s, i) => `${s}% { translate: calc(${x}cqw + ${(i % 2 ? 1 : -1) * sway}cqw) calc(100cqh + 40px - ${s}cqh - ${s * 2.2}px); }`).join(' ')} }\n`;
 }
 
+// Dark in both appearances: a neutral near-black ground for the colorful glyphs.
+function darkPalette(canvas, accent, accentForeground = '#0b0b0c') {
+  const colors = {
+    canvas, chrome: '#0b0b0c', toolbar: canvas, sidebar: '#0b0b0c', sidebarForeground: '#e9e9e6', sidebarMutedForeground: '#8a8a86',
+    sidebarRowSelected: '#1d1d20', sidebarBorder: '#1c1c1f', text: '#ededea', textMuted: '#8e8e8a', border: '#202024',
+    surface: '#121214', surfaceRaised: '#141416', surfaceOverlay: '#18181b', messageSurface: '#1a1a1d', messageForeground: '#ededea',
+    accent, accentForeground, focus: accent, codeBackground: '#121214',
+  };
+  return { appearance: 'dark', canvas, accent, colors, variants: { light: { ...colors }, dark: { ...colors } } };
+}
+
 function reefTheme(s) {
   const tracks = [
     swimTrack('reef-a', { y: 62 }), swimTrack('reef-b', { y: 30, reverse: true }),
@@ -327,10 +336,10 @@ function reefTheme(s) {
     riseTrack('reef-rise-a', { x: 74 }), riseTrack('reef-rise-b', { x: 20 }), riseTrack('reef-rise-c', { x: 52 }), riseTrack('reef-rise-d', { x: 88 }),
   ].join('');
   const kinds = {
-    claude: ['koi', { color: '#f39a62', light: '#d4602a' }],
-    openai: ['shark', { color: '#c9d3e3', light: '#4f6176', frameTime: 1.3 }],
-    gemini: ['jelly', { color: '#8fb0ff', light: '#3f69c8', glow: true, frameTime: 1.6 }],
-    opencode: ['school', { color: '#f19ac0', light: '#bf4f83', frameTime: 0.7 }],
+    claude: ['koi', { color: '#ff8a4c', light: '#d4602a' }],
+    openai: ['shark', { color: '#7ee08a', light: '#4f6176', frameTime: 1.3 }],
+    gemini: ['jelly', { color: '#7aa7ff', light: '#3f69c8', glow: true, frameTime: 1.6 }],
+    opencode: ['school', { color: '#ffd166', light: '#bf4f83', frameTime: 0.7 }],
   };
   const slotTracks = [
     { claude: { track: 'reef-a', duration: 42 }, openai: { track: 'reef-a', duration: 58 }, gemini: { track: 'reef-rise-a', duration: 46 }, opencode: { track: 'reef-a', duration: 30 } },
@@ -343,14 +352,13 @@ function reefTheme(s) {
 ${slots[1].active}, ${slots[3].active} { scale: -1 1; }
 ${[1, 3].map(i => subProvider(slots[i], 'gemini')).join(', ')} { scale: 1 1; }`;
   const css = `:root { ${sprite('koi', s.koi)} ${sprite('shark', s.shark)} ${sprite('jelly', s.jelly)} ${sprite('school', s.school)} }
-@keyframes reef-bubbles { to { background-position: 0 -360px, 130px -870px, 0 0, 0 0; } }
+@keyframes reef-bubbles { to { background-position: 0 -360px, 130px -770px, 0 0, 0 0; } }
 ${area} {
-  background: url("${s.bubbles}") 0 0 / 360px 360px repeat, url("${s.bubbles}") 130px 70px / 470px 470px repeat, url("${s.reefDark}") center / 100% 100% no-repeat, #071425 !important;
+  background: url("${s.bubbles}") 0 0 / 360px 360px repeat, url("${s.glyphs}") 130px 70px / 420px 420px repeat, url("${s.reefDark}") center / 100% 100% no-repeat, #0d0e10 !important;
   image-rendering: pixelated;
   animation: reef-bubbles 60s linear infinite;
   animation-play-state: var(--theme-motion-state, running);
 }
-:root:not(.dark) ${area} { background: url("${s.bubbles}") 0 0 / 360px 360px repeat, url("${s.bubbles}") 130px 70px / 470px 470px repeat, url("${s.reefLight}") center / 100% 100% no-repeat, #d8ecf0 !important; }
 ${tracks}
 ${baseCss(facing)}
 ${providerRules(kinds, slotTracks)}`;
@@ -359,9 +367,7 @@ ${providerRules(kinds, slotTracks)}`;
     description: 'An ASCII reef: a koi, a shark, a jellyfish and a little school, one per provider. Click the chat and they dart away.',
     tags: ['Animated', 'ASCII', 'Dark', 'Interactive'],
     theme: {
-      version: 1, id: 'ascii-reef', name: 'ASCII Reef', appearance: 'dark', canvas: '#081322', accent: '#8fb0ff',
-      colors: { canvas: '#081322', sidebar: '#060f1c', text: '#e3ecf7', textMuted: '#8ea2bd', border: '#16273f', surfaceRaised: '#0c1a2e', messageSurface: '#10213a', accent: '#8fb0ff', accentForeground: '#06101e', chrome: '#060f1c', toolbar: '#081322' },
-      variants: { light: { canvas: '#e4f1f3', sidebar: '#d6e9ec', text: '#10283a', textMuted: '#48667a', border: '#bfd8de', surfaceRaised: '#f4fafb', messageSurface: '#d3e8ec', accent: '#2c5fb8', accentForeground: '#ffffff', chrome: '#d6e9ec', toolbar: '#e4f1f3' } },
+      version: 1, id: 'ascii-reef', name: 'ASCII Reef', ...darkPalette('#0d0e10', '#7aa7ff'),
       css,
     },
   };
@@ -374,9 +380,9 @@ function nightTheme(s) {
   ].join('');
   const kinds = {
     claude: ['koi', { color: '#f08a4b', light: '#d4602a' }],
-    openai: ['koi', { color: '#eef0f4', light: '#3d4350' }],
-    gemini: ['koi', { color: '#6f9bea', light: '#2f5fc0' }],
-    opencode: ['koi', { color: '#e889b0', light: '#c24a7e' }],
+    openai: ['koi', { color: '#7ee08a', light: '#3d4350' }],
+    gemini: ['koi', { color: '#7aa7ff', light: '#2f5fc0' }],
+    opencode: ['koi', { color: '#ff7ab6', light: '#c24a7e' }],
   };
   const speed = { claude: 40, openai: 48, gemini: 36, opencode: 44 };
   const slotTracks = ['night-a', 'night-b', 'night-c', 'night-d'].map((track, i) => Object.fromEntries(providers.map(p => [p, { track, duration: speed[p] + i * 3, delay: -i * 11 }])));
@@ -389,18 +395,11 @@ ${area} {
     url("${s.moon}") calc(100% - 8%) 9% / 117px 117px no-repeat,
     url("${s.nightSky}") 0 0 / 100% 62% no-repeat,
     url("${s.nightWater}") 0 100% / 100% 38% no-repeat,
-    #07080b !important;
+    #0a0a0b !important;
   background-position: 0 0, calc(100% - 8%) 9%, 0 0, 0 100%, 0 0;
   image-rendering: pixelated;
   animation: night-stars 120s linear infinite;
   animation-play-state: var(--theme-motion-state, running);
-}
-:root:not(.dark) ${area} {
-  background:
-    url("${s.daySky}") 0 0 / 100% 62% no-repeat,
-    url("${s.dayWater}") 0 100% / 100% 38% no-repeat,
-    #f5f4f0 !important;
-  animation: none;
 }
 ${tracks}
 ${baseCss(facing)}
@@ -410,9 +409,7 @@ ${providerRules(kinds, slotTracks)}`;
     description: 'A dithered night pond with ASCII stars, a crescent moon and koi in each provider’s color. Click the chat and they scatter.',
     tags: ['Animated', 'ASCII', 'Dither', 'Interactive'],
     theme: {
-      version: 1, id: 'ascii-night', name: 'ASCII Night', appearance: 'dark', canvas: '#07080b', accent: '#8fb3ff',
-      colors: { canvas: '#07080b', sidebar: '#06070a', text: '#eceef3', textMuted: '#8b909d', border: '#1b1e27', surfaceRaised: '#0d0f14', messageSurface: '#13161d', accent: '#8fb3ff', accentForeground: '#070a12', chrome: '#06070a', toolbar: '#07080b' },
-      variants: { light: { canvas: '#f5f4f0', sidebar: '#efeee9', text: '#111216', textMuted: '#696b72', border: '#e3e1da', surfaceRaised: '#ffffff', messageSurface: '#e9eef4', accent: '#2d5bd0', accentForeground: '#ffffff', chrome: '#efeee9', toolbar: '#f5f4f0' } },
+      version: 1, id: 'ascii-night', name: 'ASCII Night', ...darkPalette('#0a0a0b', '#ffd166'),
       css,
     },
   };
@@ -424,33 +421,30 @@ function jelliesTheme(s) {
     riseTrack('jelly-c', { x: 48, sway: 4 }), riseTrack('jelly-d', { x: 86, sway: 2 }),
   ].join('');
   const kinds = {
-    claude: ['jelly', { color: '#ffa477', light: '#c8562a', glow: true, frameTime: 1.4 }],
-    openai: ['jelly', { color: '#e6e1ff', light: '#5c5480', glow: true, frameTime: 1.9 }],
-    gemini: ['jelly', { color: '#8fb0ff', light: '#3d63c4', glow: true, frameTime: 1.6 }],
-    opencode: ['jelly', { color: '#ff8fc6', light: '#b8457f', glow: true, frameTime: 1.2 }],
+    claude: ['jelly', { color: '#ff8a4c', light: '#c8562a', glow: true, frameTime: 1.4 }],
+    openai: ['jelly', { color: '#7ee08a', light: '#5c5480', glow: true, frameTime: 1.9 }],
+    gemini: ['jelly', { color: '#7aa7ff', light: '#3d63c4', glow: true, frameTime: 1.6 }],
+    opencode: ['jelly', { color: '#ff7ab6', light: '#b8457f', glow: true, frameTime: 1.2 }],
   };
   const speed = { claude: 34, openai: 46, gemini: 40, opencode: 30 };
   const slotTracks = ['jelly-a', 'jelly-b', 'jelly-c', 'jelly-d'].map((track, i) => Object.fromEntries(providers.map(p => [p, { track, duration: speed[p] + i * 4, delay: -i * 9 - 4 }])));
   const css = `:root { ${sprite('jelly', s.jelly)} }
-@keyframes jelly-bubbles { to { background-position: 0 -360px, 130px -870px, 0 0, 0 0; } }
+@keyframes jelly-bubbles { to { background-position: 0 -360px, 130px -770px, 0 0, 0 0; } }
 ${area} {
-  background: url("${s.bubbles}") 0 0 / 360px 360px repeat, url("${s.bubbles}") 130px 70px / 470px 470px repeat, url("${s.abyssDark}") center / 100% 100% no-repeat, #120b24 !important;
+  background: url("${s.bubbles}") 0 0 / 360px 360px repeat, url("${s.glyphs}") 130px 70px / 420px 420px repeat, url("${s.abyssDark}") center / 100% 100% no-repeat, #0e0d10 !important;
   image-rendering: pixelated;
   animation: jelly-bubbles 50s linear infinite;
   animation-play-state: var(--theme-motion-state, running);
 }
-:root:not(.dark) ${area} { background: url("${s.bubbles}") 0 0 / 360px 360px repeat, url("${s.bubbles}") 130px 70px / 470px 470px repeat, url("${s.abyssLight}") center / 100% 100% no-repeat, #ece5f7 !important; }
 ${tracks}
 ${baseCss()}
 ${providerRules(kinds, slotTracks)}`;
   return {
     author,
-    description: 'Dithered jellyfish pulse up through violet water, a different glow for each provider. Click the chat to make them jump.',
+    description: 'Dithered jellyfish pulse up through dark water, a different glow for each provider. Click the chat to make them jump.',
     tags: ['Animated', 'Dither', 'Nature', 'Interactive'],
     theme: {
-      version: 1, id: 'dither-jellies', name: 'Dither Jellies', appearance: 'dark', canvas: '#130c25', accent: '#b9a6ff',
-      colors: { canvas: '#130c25', sidebar: '#0f091e', text: '#efeaff', textMuted: '#a59cc4', border: '#271c42', surfaceRaised: '#1a1131', messageSurface: '#22173d', accent: '#b9a6ff', accentForeground: '#140c26', chrome: '#0f091e', toolbar: '#130c25' },
-      variants: { light: { canvas: '#f1ecfa', sidebar: '#e8e0f6', text: '#21173a', textMuted: '#62567f', border: '#d8cdee', surfaceRaised: '#fbf9ff', messageSurface: '#e4daf5', accent: '#6247c9', accentForeground: '#ffffff', chrome: '#e8e0f6', toolbar: '#f1ecfa' } },
+      version: 1, id: 'dither-jellies', name: 'Dither Jellies', ...darkPalette('#0e0d10', '#ff7ab6'),
       css,
     },
   };
