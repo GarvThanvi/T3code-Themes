@@ -240,7 +240,7 @@ def art_css():
 @font-face {{ font-family: "Nightfall Jua"; src: url("data:font/woff2;base64,{jua}") format("woff2"); font-display: swap; }}
 [data-chat-composer-stack] h1, {header} :is(h1, h2) {{ font-family: "Nightfall Jua", system-ui, sans-serif !important; font-weight: 400 !important; letter-spacing: 0 !important; }}
 
-/* Santa flies past the moon; trees and gifts stand along the bottom. */
+/* Santa flies left to right past the moon, reindeer leading; trees and gifts stand along the bottom. */
 {host} {{
   --nightfall-sleigh: {svg_url(santa_svg())};
   --nightfall-moon: {svg_url(moon_svg())};
@@ -262,9 +262,9 @@ def art_css():
   animation-play-state: var(--theme-motion-state, running);
 }}
 @keyframes t3-nightfall-sleigh {{
-  0% {{ background-position: calc(100% + 320px) 62px, {still}; }}
-  40% {{ background-position: -320px 26px, {still}; }}
-  100% {{ background-position: -320px 26px, {still}; }}
+  0% {{ background-position: -320px 62px, {still}; }}
+  40% {{ background-position: calc(100% + 320px) 26px, {still}; }}
+  100% {{ background-position: calc(100% + 320px) 26px, {still}; }}
 }}
 
 /* Click in the chat and the snowmen hop. */
