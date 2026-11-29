@@ -250,7 +250,7 @@ export function ThemeGallery({ catalog }) {
         <div className="relative mx-[calc(50%-50vw)] h-[clamp(340px,48vw,680px)] w-screen">
           <FlexCarousel key={carouselKey} className="text-ink"
             items={visible.map(theme => ({ src: theme.image, alt: theme.name + ' theme preview', title: theme.name, subtitle: theme.author }))}
-            cardHeight={0.6} gap={28} radius={16} fit="natural" captions={false} autoplay interval={4.5}
+            cardHeight={0.6} gap={28} radius={16} fit="natural" captions={false} navigation
             focusOnClick={false} captureWheel={false} parallax={false} preset="ribbon" bend={0.16} intro="rise"
             onChange={index => setActive(index)}
             onSelect={index => router.push('/' + visible[index].slug)} />

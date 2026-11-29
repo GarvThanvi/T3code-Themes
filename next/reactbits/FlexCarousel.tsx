@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Renderer, Program, Mesh, Triangle, Plane, Texture, RenderTarget } from 'ogl';
 
 type BendPreset = 'liquid' | 'ribbon' | 'vortex' | 'arch';
@@ -45,6 +46,7 @@ export interface FlexCarouselProps extends Partial<PresetValues> {
   autoplay?: boolean;
   interval?: number;
   captions?: boolean;
+  navigation?: boolean;
   captureWheel?: boolean;
   /** Zoom each image slightly and pan it as its card moves. Turn off to show images uncropped. */
   parallax?: boolean;
@@ -123,6 +125,7 @@ interface Draw {
 interface Engine {
   wake: () => void;
   setItems: (items: FlexCarouselItem[]) => void;
+  move: (delta: number) => void;
 }
 
 interface Callbacks {
@@ -415,6 +418,7 @@ const FlexCarousel = ({
   autoplay = false,
   interval = 4,
   captions = true,
+  navigation = false,
   captureWheel = true,
   parallax = true,
   onChange,
@@ -423,6 +427,7 @@ const FlexCarousel = ({
   style
 }: FlexCarouselProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const fallbackRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<Settings | null>(null);
   const itemsRef = useRef<FlexCarouselItem[]>(items);
   const engineRef = useRef<Engine | null>(null);
@@ -1152,6 +1157,7 @@ const FlexCarousel = ({
     };
 
     const onPointerDown = (e: PointerEvent) => {
+      if ((e.target as Element).closest('[data-carousel-control]')) return;
       if (e.button !== undefined && e.button > 0) return;
       skipIntro();
       const [x, y] = localPoint(e);
@@ -1296,6 +1302,7 @@ const FlexCarousel = ({
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target !== container) return;
       const s = settingsRef.current;
       if (!s) return;
       const m = metrics(s);
@@ -1363,7 +1370,15 @@ const FlexCarousel = ({
         dirty = true;
         start();
       },
-      setItems
+      setItems,
+      move: delta => {
+        const settings = settingsRef.current;
+        if (!settings) return;
+        skipIntro();
+        closeFocus();
+        interactedAt = performance.now();
+        step(metrics(settings), delta);
+      }
     };
 
     resize();
@@ -1396,6 +1411,20 @@ const FlexCarousel = ({
   const current = list[active] || list[0];
   const label = current ? current.title || current.alt || `Image ${active + 1}` : '';
 
+  function move(delta: number) {
+    if (!fallback) {
+      engineRef.current?.move(delta);
+      return;
+    }
+    const index = (active + delta + list.length) % list.length;
+    const strip = fallbackRef.current;
+    const card = strip?.children[index] as HTMLElement | undefined;
+    if (!strip || !card) return;
+    strip.scrollLeft = card.offsetLeft - (strip.clientWidth - card.offsetWidth) / 2;
+    setActive(index);
+    onChange?.(index, list[index]);
+  }
+
   return (
     <div
       ref={containerRef}
@@ -1408,7 +1437,7 @@ const FlexCarousel = ({
     >
       <style>{STYLE}</style>
       {fallback && (
-        <div className="flex h-full items-center gap-4 overflow-x-auto px-4">
+        <div ref={fallbackRef} className="relative flex h-full items-center gap-4 overflow-x-auto px-[max(16px,calc((100%_-_min(80vw,640px))_/_2))]">
           {list.map((item, index) => (
             <button key={item.src} type="button" className="shrink-0" style={{ width: 'min(80vw, 640px)' }}
               onFocus={() => { setActive(index); callbacksRef.current.onChange?.(index, item); }}
@@ -1416,6 +1445,18 @@ const FlexCarousel = ({
               <img src={item.src} alt={item.alt || item.title || `Image ${index + 1}`} className="max-h-full w-full rounded-2xl object-contain" />
             </button>
           ))}
+        </div>
+      )}
+      {navigation && list.length > 1 && (
+        <div className="pointer-events-none absolute inset-x-0 top-1/2 z-[2] flex -translate-y-1/2 justify-between px-2 sm:px-6">
+          <button data-carousel-control type="button" onClick={() => move(-1)} aria-label="Previous theme"
+            className="pointer-events-auto grid size-11 cursor-pointer place-items-center rounded-full border border-line bg-surface text-ink shadow-md hover:bg-surface-3">
+            <ChevronLeft aria-hidden="true" size={20} />
+          </button>
+          <button data-carousel-control type="button" onClick={() => move(1)} aria-label="Next theme"
+            className="pointer-events-auto grid size-11 cursor-pointer place-items-center rounded-full border border-line bg-surface text-ink shadow-md hover:bg-surface-3">
+            <ChevronRight aria-hidden="true" size={20} />
+          </button>
         </div>
       )}
       {captions && current && revealed && (
