@@ -89,7 +89,9 @@ async function main() {
     await signInAsTestUser(page);
     await page.goto(site);
     assert.equal(await page.getByRole('article', { name: 'Dark texture' }).count(), 0);
-    assert.equal(await page.getByRole('contentinfo').getByRole('link', { name: 'Russel' }).getAttribute('href'), 'https://russel.is-a.dev');
+    const footer = page.getByRole('contentinfo');
+    assert.equal(await footer.getByRole('link', { name: 'russel', exact: true }).getAttribute('href'), 'https://russel.is-a.dev');
+    assert.equal(await footer.getByRole('link', { name: "romeiro's", exact: true }).getAttribute('href'), 'https://romeiro.dev');
     assert.equal(await page.getByRole('heading', { name: 'Margin Notes' }).count(), 0);
     const minecraft = await showTheme(page, 'Minecraft', 'Deepslate');
     assert.ok(await minecraft.getByRole('link', { name: 'Hike-12' }).isVisible());
