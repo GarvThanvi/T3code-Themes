@@ -55,6 +55,39 @@ async function main() {
     await fallbackPage.waitForURL(new URL('/minecraft-retro', site).href);
     assert.deepEqual(fallbackErrors, [], 'The gallery works without WebGL');
     await fallbackPage.close();
+
+    const rankingPage = await browser.newPage({ reducedMotion: 'reduce' });
+    await rankingPage.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        return type === 'webgl2' ? null : getContext.call(this, type, ...args);
+      };
+    });
+    await signInAsTestUser(rankingPage, '900000005');
+    await rankingPage.route('**/api/theme-stats', async route => {
+      const response = await route.fetch();
+      const stats = await response.json();
+      const saved = route.request().method() === 'POST';
+      stats['koi-pond'] = { likes: 100, downloads: 1, liked: false };
+      stats.minecraft = { likes: 10, downloads: 1, liked: !saved };
+      stats['minecraft-retro'] = { likes: saved ? 10 : 11, downloads: 1, liked: !saved };
+      await route.fulfill({ response, json: stats });
+    });
+    await rankingPage.goto(site);
+    await rankingPage.getByRole('button', { name: 'Like Koi pond', exact: true }).getByText('100', { exact: true }).waitFor();
+    await rankingPage.getByRole('img', { name: 'Minecraft Retro theme preview', exact: true }).locator('..').focus();
+    const rankedLike = rankingPage.getByRole('button', { name: 'Like Minecraft Retro', exact: true });
+    await rankedLike.and(rankingPage.locator('[aria-pressed="true"]')).waitFor();
+    const rankChange = rankingPage.waitForResponse(response =>
+      response.url().endsWith('/api/theme-stats') && response.request().method() === 'POST');
+    let navigated = false;
+    rankingPage.on('framenavigated', frame => { if (frame === rankingPage.mainFrame()) navigated = true; });
+    await rankedLike.click();
+    assert.ok((await rankChange).ok());
+    await rankedLike.and(rankingPage.locator('[aria-pressed="false"]:not([aria-disabled="true"])')).waitFor({ timeout: 2000 });
+    assert.equal(navigated, false, 'Voting must leave the gallery page in place');
+    await rankingPage.close();
+
     const page = await browser.newPage();
     // Reproduce the production report where an iframe stylesheet failed to load.
     await page.route('**/preview.css', route => route.abort());

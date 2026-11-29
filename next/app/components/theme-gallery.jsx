@@ -3,15 +3,15 @@
 import Link from 'next/link';
 import { ArrowUpRight01Icon, Download04Icon, FavouriteIcon, Search01Icon } from '@hugeicons/core-free-icons';
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Icon } from './glyph';
 import { signIn } from 'next-auth/react';
 import { motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
-// FlexCarousel draws with WebGL, so it only renders in the browser.
-const FlexCarousel = dynamic(() => import('../../reactbits/FlexCarousel'), { ssr: false });
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn, field } from '../lib/cn';
 
+// FlexCarousel draws with WebGL, so it only renders in the browser.
+const FlexCarousel = dynamic(() => import('../../reactbits/FlexCarousel'), { ssr: false });
 const ease = [0.23, 1, 0.32, 1];
 
 /** A number that rolls in from above or below when it changes. */
@@ -70,30 +70,70 @@ function TagFilter({ tags, value, onChange }) {
 }
 
 export function ThemeGallery({ catalog }) {
+  const pathname = usePathname();
   const [stats, setStats] = useState(null);
+  const [ranking, setRanking] = useState(null);
   const [likesAuth, setLikesAuth] = useState(null);
   const [query, setQuery] = useState('');
   const [tag, setTag] = useState('');
+  const [returnTheme, setReturnTheme] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [bursts, setBursts] = useState({});
+  const actionPending = useRef(false);
   const searchRef = useRef(null);
   const tags = [...new Set(catalog.flatMap(theme => theme.tags))].sort();
   const needle = query.trim().toLowerCase();
-  const visible = catalog.filter(theme => (!tag || theme.tags.includes(tag)) &&
-    [theme.name, theme.description, theme.author, ...theme.tags].some(value => value.toLowerCase().includes(needle)))
-    .sort((left, right) => (stats?.[right.slug]?.likes || 0) - (stats?.[left.slug]?.likes || 0));
+  // Rank when the gallery loads. A vote must leave the current card and its controls in place.
+  const ordered = useMemo(() => [...catalog].sort((left, right) =>
+    (ranking?.[right.slug]?.likes ?? 0) - (ranking?.[left.slug]?.likes ?? 0)), [catalog, ranking]);
+  const visible = returnTheme ? ordered.filter(theme => theme.slug === returnTheme) :
+    ordered.filter(theme => (!tag || theme.tags.includes(tag)) &&
+      [theme.name, theme.description, theme.author, ...theme.tags].some(value => value.toLowerCase().includes(needle)));
 
-  async function refresh() {
-    const response = await fetch('/api/theme-stats', { cache: 'no-store' });
+  async function refresh(signal) {
+    const response = await fetch('/api/theme-stats', { cache: 'no-store', signal });
     if (!response.ok) throw new Error('Counts are temporarily unavailable.');
+    const latest = await response.json();
     setLikesAuth(response.headers.get('X-Theme-Likes-Auth'));
-    setStats(await response.json());
+    setStats(latest);
+    setRanking(current => current ?? latest);
   }
 
   useEffect(() => {
-    refresh().catch(() => setError('Likes and download counts are temporarily unavailable.'));
+    const controller = new AbortController();
+    refresh(controller.signal).catch(() => {
+      if (!controller.signal.aborted) setError('Likes and download counts are temporarily unavailable.');
+    });
+    return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    const slug = new URLSearchParams(window.location.search).get('theme');
+    const theme = catalog.find(item => item.slug === slug);
+    if (!theme) return;
+    setReturnTheme(theme.slug);
+    setQuery(theme.name);
+  }, [catalog]);
+
+  function changeTag(nextTag) {
+    if (returnTheme) setQuery('');
+    setReturnTheme('');
+    setTag(nextTag);
+  }
+
+  function startAction() {
+    if (actionPending.current) return false;
+    actionPending.current = true;
+    setBusy(true);
+    setError('');
+    return true;
+  }
+
+  function finishAction() {
+    actionPending.current = false;
+    setBusy(false);
+  }
 
   // "/" jumps to search, like most docs sites.
   useEffect(() => {
@@ -107,24 +147,32 @@ export function ThemeGallery({ catalog }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  async function changeSession() {
-    setBusy(true);
-    setError('');
+  async function retryStats() {
+    if (!startAction()) return;
     try {
-      await signIn('github', { callbackUrl: '/' });
+      await refresh();
     } catch {
-      setError('Could not connect to sign-in. Try again.');
-      setBusy(false);
+      setError('Likes and download counts are temporarily unavailable.');
+    } finally {
+      finishAction();
     }
   }
 
   async function like(slug) {
-    if (likesAuth === 'sign-in') return changeSession();
+    if (!startAction()) return;
+    if (likesAuth === 'sign-in') {
+      try {
+        await signIn('github', { callbackUrl: pathname + '?theme=' + encodeURIComponent(slug) + '#themes' });
+      } catch {
+        setError('Could not connect to sign-in. Try again.');
+      } finally {
+        finishAction();
+      }
+      return;
+    }
     const previous = stats[slug];
     const liked = !previous.liked;
     if (liked) setBursts(current => ({ ...current, [slug]: (current[slug] || 0) + 1 }));
-    setBusy(true);
-    setError('');
     setStats({ ...stats, [slug]: { ...previous, liked, likes: previous.likes + (liked ? 1 : -1) } });
     try {
       const response = await fetch('/api/theme-stats', {
@@ -144,16 +192,14 @@ export function ThemeGallery({ catalog }) {
       setStats(stats);
       setError('Could not save your like. Try again.');
     } finally {
-      setBusy(false);
+      finishAction();
     }
   }
 
   async function download(event, slug) {
     event.preventDefault();
-    if (busy) return;
+    if (!startAction()) return;
     const previous = stats?.[slug];
-    setBusy(true);
-    setError('');
     if (previous) setStats({ ...stats, [slug]: { ...previous, downloads: previous.downloads + 1 } });
     try {
       const response = await fetch(event.currentTarget.href);
@@ -171,7 +217,7 @@ export function ThemeGallery({ catalog }) {
       if (previous) setStats(stats);
       setError('Could not download the theme. Try again.');
     } finally {
-      setBusy(false);
+      finishAction();
     }
   }
 
@@ -186,13 +232,13 @@ export function ThemeGallery({ catalog }) {
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <label className={cn(field, 'group flex h-10 items-center gap-2 rounded-full pl-3.5 pr-2 focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--accent-soft)] md:w-72')}>
           <Icon icon={Search01Icon} size={15} className="shrink-0 text-faint transition-colors group-focus-within:text-ink" />
-          <input ref={searchRef} type="search" aria-label="Search themes" placeholder="Search themes" value={query} onChange={event => setQuery(event.target.value)}
+          <input ref={searchRef} type="search" aria-label="Search themes" placeholder="Search themes" value={query}
+            onChange={event => { setReturnTheme(''); setQuery(event.target.value); }}
             className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint focus-visible:outline-none" />
           <kbd aria-hidden="true" className="hidden h-6 min-w-6 place-items-center rounded-md border border-line bg-surface-2 px-1.5 font-mono text-[11px] text-faint group-focus-within:hidden sm:grid">/</kbd>
         </label>
-        <TagFilter tags={tags} value={tag} onChange={setTag} />
+        <TagFilter tags={tags} value={tag} onChange={changeTag} />
       </div>
-      {error && <p role="status" className="mb-4 text-[13px] text-muted">{error}</p>}
       {!visible.length && (
         <p className="rounded-2xl border border-dashed border-line-strong px-6 py-14 text-center text-sm text-muted">
           No themes match. Try another search or tag.
@@ -210,8 +256,13 @@ export function ThemeGallery({ catalog }) {
             onSelect={index => router.push('/' + visible[index].slug)} />
         </div>
         {current && <ThemeCaption key={current.slug} theme={current} counts={stats?.[current.slug]} likesAuth={likesAuth} busy={busy}
-          burst={bursts[current.slug]} onLike={() => { if (!busy) like(current.slug); }} onDownload={event => download(event, current.slug)} onTag={setTag} />}
+          burst={bursts[current.slug]} onLike={() => like(current.slug)} onDownload={event => download(event, current.slug)} onTag={changeTag} />}
       </>}
+      <p role="status" className="mt-2 text-center text-[13px] text-muted empty:sr-only">{error}</p>
+      {error && !stats && (
+        <button type="button" disabled={busy} onClick={retryStats}
+          className="mx-auto mt-1 block min-h-8 px-3 text-sm text-ink underline underline-offset-4">Retry counts</button>
+      )}
     </>
   );
 }
