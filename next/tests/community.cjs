@@ -4,6 +4,12 @@ const { encode } = require('next-auth/jwt');
 const { chromium, firefox } = require('playwright');
 const { site, waitForApp } = require('./test-server.cjs');
 
+// The studio's selects are glide selects: open by label, then pick an option by value.
+async function choose(page, label, value) {
+  await page.getByRole('button', { name: label, exact: true }).click();
+  await page.locator(`[role="listbox"][aria-label="${label}"] [data-value="${value}"]`).click();
+}
+
 async function signInAsTestUser(page, githubId = '900000001', canSubmit = false) {
   const secret = process.env.NEXTAUTH_SECRET;
   assert.ok(secret, 'Set the local test auth environment described in CONTRIBUTING.md.');
@@ -165,8 +171,8 @@ async function main() {
     await page.getByRole('button', { name: 'Add Claude subagent' }).click();
     await frame.getByRole('button', { name: '1 subagent' }).waitFor();
     await page.getByRole('button', { name: 'Colors', exact: true }).click();
-    await page.getByLabel('Preview conversation state').selectOption('conversation');
-    await frame.getByText('Can we make the workspace easier to scan?').waitFor();
+    await choose(page, 'Preview thread', 'review');
+    await frame.getByText('Review the changes on this branch before I open the PR.').waitFor();
     await page.getByLabel('Sidebar background hex', { exact: true }).fill('#345678');
     await page.getByLabel('Main text hex', { exact: true }).fill('#facade');
     assert.equal(await frame.getByRole('complementary', { name: 'Sample sidebar' }).evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(52, 86, 120)');
@@ -176,6 +182,8 @@ async function main() {
     const exported = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download JSON' }).click();
     const bytes = await readFile(await (await exported).path());
+    await page.locator('#install:popover-open').waitFor();
+    await page.keyboard.press('Escape');
     const json = JSON.parse(bytes);
     assert.equal(json.variants.dark.sidebar, '#345678');
     assert.equal(json.variants.dark.text, '#facade');
@@ -188,9 +196,12 @@ async function main() {
     await page.getByText('Could not import that file.', { exact: false }).waitFor();
     assert.equal(await frame.getByRole('complementary', { name: 'Sample sidebar' }).evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(52, 86, 120)');
 
+    // Full preview covers the window; Esc brings the editor back.
     await page.getByRole('button', { name: 'Full preview', exact: true }).click();
-    assert.ok((await page.locator('.studio-viewport').boundingBox()).width > editorWidth);
-    await page.getByRole('button', { name: 'Customize', exact: true }).click();
+    await page.locator('[data-immersive]').evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+    assert.equal((await page.locator('.studio-viewport').boundingBox()).width, page.viewportSize().width);
+    await page.keyboard.press('Escape');
+    await page.locator('[data-immersive]').waitFor({ state: 'detached' });
     assert.equal((await page.locator('.studio-viewport').boundingBox()).width, editorWidth);
     const legacyAccounts = [
       ['143933715', 'Virar Fast'],
@@ -271,8 +282,8 @@ async function main() {
         const shell = preview.locator('.preview-shell');
         assert.equal(await shell.evaluate(el => getComputedStyle(el).display), 'grid', path);
         assert.match(await shell.evaluate(el => getComputedStyle(el).fontFamily), /system-ui/);
-        await page.getByLabel('Preview conversation state').selectOption('conversation');
-        await preview.getByText('Can we make the workspace easier to scan?').waitFor();
+        await choose(page, 'Preview thread', 'review');
+        await preview.getByText('Review the changes on this branch before I open the PR.').waitFor();
         if (path === '/koi-pond') {
           await page.getByRole('button', { name: 'Agents', exact: true }).click();
           await page.getByRole('button', { name: 'Add Gemini subagent' }).click();

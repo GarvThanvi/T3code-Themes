@@ -5,6 +5,13 @@ const { readFile } = require('node:fs/promises');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const site = process.env.SITE_URL || 'http://localhost:3000';
 
+// The studio's selects are glide selects: open by label, then pick an option by value.
+async function choose(page, label, value) {
+  await page.getByRole('button', { name: label, exact: true }).click();
+  await page.locator(`[role="listbox"][aria-label="${label}"] [data-value="${value}"]`).click();
+}
+const chosen = (page, label) => page.getByRole('button', { name: label, exact: true }).getAttribute('data-value');
+
 function readPond(frame, includeHidden = false) {
   return frame.locator('.demo').evaluate((pond, includeHidden) => {
     const canvas = pond.querySelector('[data-assistant-citation-viewport]');
@@ -24,10 +31,13 @@ function readPond(frame, includeHidden = false) {
   }, includeHidden);
 }
 
-async function exportedTheme(page) {
+async function exportedTheme(page, keepInstallOpen = false) {
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON' }).click();
   const file = await downloading;
+  // The install steps open after every download.
+  await page.locator('#install:popover-open').waitFor();
+  if (!keepInstallOpen) await page.keyboard.press('Escape');
   return JSON.parse(await readFile(await file.path(), 'utf8'));
 }
 
@@ -75,7 +85,7 @@ async function testStudio(browser) {
   await page.getByRole('button', { name: 'Download JSON' }).waitFor();
   const reset = page.getByRole('button', { name: 'Reset' });
   assert.ok(await reset.isDisabled());
-  await page.getByLabel('Main thread model').selectOption('OpenAI');
+  await choose(page, 'Main thread model', 'OpenAI');
   assert.equal(await page.getByRole('slider', { name: 'Reflection strength' }).count(), 0);
   assert.equal(await frame.locator('.demo').evaluate(pond => getComputedStyle(pond).backgroundImage), 'none');
   assert.equal(await frame.locator('.demo').evaluate(pond => getComputedStyle(pond).backgroundColor), 'rgb(16, 16, 16)');
@@ -140,7 +150,7 @@ async function testStudio(browser) {
   await fade();
   assert.equal((await readPond(frame)).length, 1);
 
-  await page.getByLabel('Main thread model').selectOption('Claude');
+  await choose(page, 'Main thread model', 'Claude');
   await openPanel(page, 'Fish');
   const claudeLapTime = page.getByRole('slider', { name: 'Claude lap time' });
   await setSlider(claudeLapTime, 91);
@@ -183,7 +193,7 @@ async function testStudio(browser) {
   assert.equal(await page.getByRole('slider', { name: 'Claude lap time' }).getAttribute('aria-valuenow'), '72');
   assert.equal((await readPond(frame))[0].duration, '72s');
   await openPanel(page, 'Agents');
-  assert.equal(await page.getByLabel('Main thread model').inputValue(), 'Claude');
+  assert.equal(await chosen(page, 'Main thread model'), 'Claude');
   assert.equal(await frame.locator('.demo .studio-group').count(), 0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   assert.equal((await readPond(frame))[0].motion, 'none');
@@ -192,12 +202,11 @@ async function testStudio(browser) {
   await finish('Claude').first().click();
   assert.equal((await readPond(frame)).length, 1);
 
-  const mainModel = page.getByLabel('Main thread model');
-  await mainModel.selectOption('OpenCode');
+  await choose(page, 'Main thread model', 'OpenCode');
   assert.deepEqual((await readPond(frame)).map(fish => [fish.track, fish.color]), [
     ['t3-koi-opencode', '#eed6df'],
   ]);
-  await mainModel.selectOption('OpenAI');
+  await choose(page, 'Main thread model', 'OpenAI');
   await add('OpenCode').click();
   assert.deepEqual((await readPond(frame)).map(fish => fish.track), ['t3-koi-openai', 't3-koi-opencode']);
   await finish('OpenCode').click();
@@ -239,13 +248,14 @@ async function testStudio(browser) {
   await page.getByRole('radio', { name: 'Dark', exact: true }).check();
   assert.equal(await texturePond.evaluate(el => getComputedStyle(el, '::before').opacity), '0.29');
   assert.ok(await grainContrast(page, texturePond) > 0);
-  const texture = await exportedTheme(page);
+  const texture = await exportedTheme(page, true);
   assert.equal(texture.id, 'dark-texture');
   assert.equal(texture.variants.light.canvas, '#dadfe8');
   assert.match(texture.css, /--texture-grain: 0\.29/);
-  await page.getByRole('link', { name: 'Install' }).click();
+  // Downloading opens the install steps.
   assert.ok(await page.getByRole('heading', { name: 'Install Dark texture' }).isVisible());
   assert.ok(await page.getByText('Import a file', { exact: true }).isVisible());
+  await page.keyboard.press('Escape');
   await openPanel(page, 'Colors');
   assert.equal(await page.locator('input[name="light"]').inputValue(), '#dadfe8');
   assert.deepEqual(errors, []);
@@ -265,7 +275,7 @@ async function testStandaloneGemini(browser) {
   const frame = page.frameLocator('.studio-viewport iframe');
   await frame.locator('.demo').waitFor();
   await openPanel(page, 'Agents');
-  await page.getByLabel('Main thread model').selectOption('OpenAI');
+  await choose(page, 'Main thread model', 'OpenAI');
 
   // T3 Code renders a single delegated task outside the grouped timeline row.
   await frame.locator('.demo').evaluate(pond => {
@@ -356,7 +366,6 @@ async function testBlockworks(browser) {
   const original = await (await page.request.get(new URL('/downloads/minecraft.json', site).href)).json();
   await page.goto(new URL('/minecraft', site).href);
   await openPanel(page, 'Effects');
-  const model = page.getByLabel('Main thread model');
   const frame = page.frameLocator('.studio-viewport iframe');
   const pond = frame.locator('.demo');
   assert.equal(original.canvas, '#121316');
@@ -372,7 +381,7 @@ async function testBlockworks(browser) {
   });
   const sprites = {};
   for (const provider of ['Gemini', 'Claude', 'OpenCode', 'OpenAI']) {
-    await model.selectOption(provider);
+    await choose(page, 'Main thread model', provider);
     sprites[provider] = (await look()).sprite;
   }
   assert.equal(new Set(Object.values(sprites)).size, 4);
@@ -385,9 +394,12 @@ async function testBlockworks(browser) {
   assert.equal((await look()).animation, 'minecraft-idle');
 
   const buddy = frame.getByRole('combobox', { name: 'Mob buddy' });
-  await buddy.focus();
-  await buddy.press('ArrowDown');
-  assert.equal(await buddy.inputValue(), 'openai');
+  // On macOS, ArrowDown opens a native select instead of moving to the next option.
+  if (process.platform !== 'darwin') {
+    await buddy.focus();
+    await buddy.press('ArrowDown');
+    assert.equal(await buddy.inputValue(), 'openai');
+  }
   await buddy.selectOption('claude');
   assert.equal((await look()).sprite === sprites.Claude, true);
   const savedMob = await exportedTheme(page);
@@ -398,11 +410,10 @@ async function testBlockworks(browser) {
   }
   await buddy.selectOption('claude');
 
-  const activity = page.getByLabel('Preview activity');
-  await activity.selectOption('Reasoning');
+  await choose(page, 'Preview activity', 'Reasoning');
   assert.equal((await look()).animation, 'minecraft-thinking');
   assert.equal((await look()).position, '66.6667%');
-  await activity.selectOption('Coding');
+  await choose(page, 'Preview activity', 'Coding');
   assert.equal((await look()).animation, 'minecraft-working');
   assert.equal((await look()).position, '100%');
   const rail = frame.locator('.preview-rail');
@@ -411,18 +422,17 @@ async function testBlockworks(browser) {
   assert.equal(await rail.evaluate(el => getComputedStyle(el).backdropFilter), 'blur(16px) saturate(1.25)');
   assert.equal(await studioCard.evaluate(el => getComputedStyle(el).animationName), 'minecraft-enchantment');
   const gear = async (modelName, expected) => {
-    await model.selectOption(modelName);
+    await choose(page, 'Main thread model', modelName);
     assert.equal(await dock.evaluate((el, property) =>
       getComputedStyle(el, '::after').backgroundImage ===
       getComputedStyle(el.ownerDocument.documentElement).getPropertyValue(property).trim(), expected), true);
   };
-  const effort = page.getByLabel('Reasoning level');
   for (const state of ['Coding', 'Reasoning']) {
-    await activity.selectOption(state);
+    await choose(page, 'Preview activity', state);
     for (const [level, animation, lift] of [
       ['Low', 'none', '0px'], ['Medium', 'minecraft-glints', '0px'], ['High', 'minecraft-max-glints', '-4px'],
     ]) {
-      await effort.selectOption(level);
+      await choose(page, 'Reasoning level', level);
       for (const [modelName, sprite] of [
         ['Claude|Haiku 4.5', '--mc-claude-fast'],
         ['Claude|Sonnet 4.6', '--mc-claude'],
@@ -443,10 +453,10 @@ async function testBlockworks(browser) {
   await gear('Gemini', '--mc-gemini-heavy');
   await buddy.selectOption('claude');
   for (const [state, badge] of [['Approval', '!'], ['Error', '\u00d7'], ['Background', 'z']]) {
-    await activity.selectOption(state);
+    await choose(page, 'Preview activity', state);
     assert.equal((await look()).badge, JSON.stringify(badge));
   }
-  await activity.selectOption('Coding');
+  await choose(page, 'Preview activity', 'Coding');
   const still = page.getByRole('switch', { name: 'Keep the buddy still' });
   await still.click();
   assert.equal((await look()).motion, 'paused');
@@ -461,7 +471,7 @@ async function testBlockworks(browser) {
   assert.equal(await dock.evaluate(el => getComputedStyle(el, '::after').backgroundImage ===
     getComputedStyle(el.ownerDocument.documentElement).getPropertyValue('--mc-claude-heavy').trim()), true);
 
-  await page.getByLabel('Preview conversation state').selectOption('conversation');
+  await choose(page, 'Preview thread', 'review');
   for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "Page width " + width);
@@ -479,8 +489,8 @@ async function testBlockworks(browser) {
   }
   await page.getByRole('button', { name: 'Reset' }).click();
   assert.equal(await buddy.inputValue(), 'auto');
-  assert.equal(await activity.inputValue(), 'Idle');
-  assert.equal(await effort.inputValue(), 'Low');
+  assert.equal(await chosen(page, 'Preview activity'), 'Idle');
+  assert.equal(await chosen(page, 'Reasoning level'), 'Low');
   assert.deepEqual(await exportedTheme(page), original);
   assert.deepEqual(errors, []);
   await page.close();

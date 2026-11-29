@@ -1,12 +1,13 @@
 'use client';
 
-import { ArrowExpand01Icon, ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon, RotateLeft01Icon, Search01Icon, SidebarRightIcon, Upload04Icon } from '@hugeicons/core-free-icons';
+import { ArrowExpand01Icon, ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon, RotateLeft01Icon, Search01Icon, Upload04Icon } from '@hugeicons/core-free-icons';
 import Link from 'next/link';
 import { MenuPath } from './menu-path';
 import { Icon } from './glyph';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { minecraftMobs, pondProviders, themes } from '../themes';
+import { minecraftModelOptions, minecraftMobs, modelOptions, pondProviders, themes } from '../themes';
+import { GlideSelect } from './glide-select';
 import { ThemePreview, useTheme } from './theme-preview';
 import { DownloadAction, RangeField, SwitchField } from './ui';
 import { previewColors } from '../lib/preview-colors';
@@ -148,7 +149,6 @@ function swatchValue(value, fallback = '#808080') {
   return fallback;
 }
 
-const selectClass = 'h-10 rounded-[10px] border border-line bg-surface px-2.5 text-[13px] text-ink shadow-card outline-none transition-colors hover:border-line-strong focus-visible:border-accent';
 const chipClass = button({ variant: 'secondary', size: 'sm', className: 'open-theme justify-start' });
 
 /**
@@ -238,11 +238,10 @@ function SubagentTest({ parent, setParent, agents, running, spawn, finish, disab
         <span className="rounded-full bg-surface-2 px-2.5 py-0.5 font-mono text-[11px] text-muted" role="status">{running} of {agentLimit} running</span>
       </header>
       <fieldset className="m-0 mt-4 grid min-w-0 gap-4 border-0 p-0" disabled={disabled}>
-        <label className="grid gap-1.5 text-xs font-medium text-muted">Main thread model
-          <select value={parent} onChange={event => setParent(event.target.value)} className={selectClass}>
-            {pondProviders.map(provider => <option key={provider}>{provider}</option>)}
-          </select>
-        </label>
+        <div className="grid gap-1.5 text-xs font-medium text-muted"><span aria-hidden="true">Main thread model</span>
+          <GlideSelect label="Main thread model" value={parent} onChange={setParent} triggerClassName="w-full" className="w-full"
+            options={modelOptions.map(group => ({ ...group, options: group.options.map(option => ({ ...option, icon: <ProviderDot provider={group.group} /> })) }))} />
+        </div>
         <div className="grid gap-1.5" role="group" aria-labelledby="add-agent-label">
           <span id="add-agent-label" className="text-xs font-medium text-muted">Add a subagent</span>
           <div className="grid grid-cols-2 gap-1.5">
@@ -307,7 +306,8 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
   // that honors the shared motion switch gets a way to hold it still.
   const hasAgents = isPond || slug === 'nightfall-christmas' || slug === 'minecraft-retro' || Boolean(config?.css?.includes('data-subagent-group'));
   const motionLabel = theme.motionLabel || (config?.css?.includes('--theme-motion-state') ? 'Keep everything still' : null);
-  const [editing, setEditing] = useState(true);
+  const [immersive, setImmersive] = useState(false);
+  const stage = useRef(null);
   const [panel, setPanel] = useState('colors');
   const [colorSearch, setColorSearch] = useState('');
   const [imported, setImported] = useState(null);
@@ -347,6 +347,30 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
   const canReset = imported || Object.keys(palette.dark).length || Object.keys(palette.light).length || invalid || values.still || agents.length > 0 || parent !== defaultParent
     || activity !== 'Idle' || reasoning !== 'Low'
     || Object.entries(theme.defaults).some(([name, value]) => values[name] !== value);
+
+  // Full preview fills the screen: the stage covers the window and, where the
+  // browser allows it, goes fullscreen. Esc or the Exit button brings it back.
+  function enterImmersive() {
+    setImmersive(true);
+    stage.current?.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
+  }
+  function exitImmersive() {
+    setImmersive(false);
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+  useEffect(() => {
+    if (!immersive) return;
+    const onKey = event => { if (event.key === 'Escape') exitImmersive(); };
+    const onFullscreen = () => { if (!document.fullscreenElement) setImmersive(false); };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('fullscreenchange', onFullscreen);
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('fullscreenchange', onFullscreen);
+      document.documentElement.style.overflow = '';
+    };
+  }, [immersive]);
 
   function updateValue(name, value) {
     setValues(current => ({ ...current, [name]: value }));
@@ -447,6 +471,9 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
       body: JSON.stringify({ slug, download: true }), keepalive: true }).catch(() => {});
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    // Show how to install it right after the download starts.
+    if (immersive) exitImmersive();
+    document.getElementById('install')?.showPopover?.();
   }
 
   const panelButton = active => cn('relative h-8 rounded-lg px-3 text-[13px] font-medium transition-[color,transform] duration-150 ease-out-strong active:scale-[.97]',
@@ -459,9 +486,9 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
     <main id="main" data-studio={slug}
       className={cn('studio mx-auto w-full max-w-[1480px] px-4 pb-10 sm:px-6',
         // On desktop the whole studio fits the window: title row, then the workspace fills the rest.
-        'min-[900px]:flex min-[900px]:h-[calc(100dvh-var(--header-h))] min-[900px]:min-h-[560px] min-[900px]:flex-col min-[900px]:pb-4',
-        '[--preview-height:max(310px,50svh)] max-[500px]:[--preview-height:max(302px,43svh)]',
-        !editing && 'max-[899px]:[--preview-height:max(390px,72svh)] max-[500px]:[--preview-height:max(390px,72svh)]')}>
+        // The bottom gap makes it plain that the page ends here and doesn't scroll.
+        'min-[900px]:flex min-[900px]:h-[calc(100dvh-var(--header-h))] min-[900px]:min-h-[560px] min-[900px]:flex-col min-[900px]:pb-9',
+        '[--preview-height:max(310px,50svh)] max-[500px]:[--preview-height:max(302px,43svh)]')}>
       <header className="studio-intro flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-4 pt-4 min-[900px]:pb-3 min-[900px]:pt-3">
         <div className="min-w-0">
           <Link href="/" className="group inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink">
@@ -483,28 +510,30 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
         <div className="studio-header-actions flex flex-wrap items-center gap-2">
           <input type="file" accept=".json,application/json" ref={fileInput} onChange={importTheme} aria-label="Import theme file" hidden />
           <button type="button" className={button({ className: 'open-theme max-[500px]:px-3 max-[500px]:text-[13px]' })} onClick={() => fileInput.current.click()}><Icon icon={Upload04Icon} size={15} /> Import JSON</button>
-          <button type="button" className={button({ className: 'open-theme max-[500px]:px-3 max-[500px]:text-[13px]' })} aria-expanded={editing} aria-controls="customize" onClick={() => setEditing(current => !current)}>
-            <Icon icon={editing ? ArrowExpand01Icon : SidebarRightIcon} size={15} />
-            {editing ? 'Full preview' : 'Customize'}
+          <button type="button" className={button({ className: 'open-theme max-[500px]:px-3 max-[500px]:text-[13px]' })} onClick={enterImmersive}>
+            <Icon icon={ArrowExpand01Icon} size={15} /> Full preview
           </button>
-          <a className={button({ variant: 'ghost', className: 'install-link max-[500px]:px-3 max-[500px]:text-[13px]' })} href="#install"
-            onClick={event => { const sheet = document.getElementById('install'); if (sheet?.showPopover) { event.preventDefault(); sheet.showPopover(); } }}>Install</a>
           {base && <DownloadAction form="theme-settings" disabled={invalid} />}
         </div>
       </header>
 
       {importStatus && <p className="import-status mb-3 text-sm text-muted" role="status">{importStatus}</p>}
-      <div className={cn('studio-workspace grid items-start gap-4 min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:items-stretch', editing && 'min-[900px]:grid-cols-[minmax(0,1fr)_320px]')}
-        data-editing={editing || undefined}>
-        <section className={cn('studio-stage min-w-0 overflow-clip rounded-2xl border border-line-strong bg-surface shadow-[0_24px_60px_-30px_#000] min-[900px]:flex min-[900px]:min-h-0 min-[900px]:flex-col', editing && 'max-[899px]:sticky max-[899px]:top-[var(--header-h)] max-[899px]:z-[4]')}
+      <div className="studio-workspace grid items-start gap-4 min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:grid-cols-[minmax(0,1fr)_320px] min-[900px]:items-stretch">
+        <section ref={stage} data-immersive={immersive || undefined}
+          className={cn('studio-stage min-w-0 overflow-clip border bg-surface',
+            immersive
+              ? 'fixed inset-0 z-[80] flex flex-col rounded-none border-0 [--preview-height:calc(100dvh-46px)] animate-[immersive-in_.42s_cubic-bezier(.32,.72,0,1)]'
+              : 'rounded-2xl border-line-strong shadow-[0_24px_60px_-30px_#000] min-[900px]:flex min-[900px]:min-h-0 min-[900px]:flex-col max-[899px]:sticky max-[899px]:top-[var(--header-h)] max-[899px]:z-[4]')}
           aria-label={theme.name + ' preview'}>
-          <ThemePreview slug={slug} theme={theme} config={configured} error={error && !imported} appearance={appearance} onAppearanceChange={setAppearance} studio parent={parent} agents={agents} activity={activity} mob={values.mob}
+          <ThemePreview slug={slug} theme={theme} config={configured} error={error && !imported} appearance={appearance} onAppearanceChange={setAppearance} studio
+            parent={parent} onParentChange={setParent} modelChoices={isMinecraft ? minecraftModelOptions : modelOptions}
+            immersive={immersive} onExitImmersive={exitImmersive} agents={agents} activity={activity} mob={values.mob}
             reasoning={isMinecraft ? reasoning : undefined}
             onMobChange={isMinecraft && sameTheme ? mob => updateValue('mob', mob) : undefined} />
         </section>
 
         <aside className="studio-sidebar flex min-w-0 flex-col overflow-clip rounded-2xl border border-line bg-surface min-[900px]:h-full min-[900px]:min-h-0"
-          id="customize" aria-label="Theme controls" hidden={!editing}>
+          id="customize" aria-label="Theme controls">
           <div className="editor-bar flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-2 max-[899px]:sticky max-[899px]:top-[calc(var(--header-h)+var(--preview-height)+46px)] max-[899px]:z-[3]">
             <div className="editor-panels flex items-center gap-0.5" role="group" aria-label="Theme settings">
               {panels.map(([id, label]) => (
@@ -547,35 +576,17 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
                   </div>
                   {hasEffects && <div className="motion-fields grid gap-5" id="theme-effects" hidden={activePanel !== 'effects'}>
                     {isMinecraft && <div>
-                      <label className={effectSelect}>Main thread model
-                        <select value={parent} onChange={event => setParent(event.target.value)} className={selectClass}>
-                          <optgroup label="Fast · Iron pickaxe">
-                            <option value="Claude|Haiku 4.5">Claude Haiku 4.5</option>
-                            <option value="Gemini|Flash">Gemini Flash</option>
-                          </optgroup>
-                          <optgroup label="Balanced · Diamond sword">
-                            <option value="Claude|Sonnet 4.6">Claude Sonnet 4.6</option>
-                            <option value="OpenAI|GPT-5">OpenAI GPT-5</option>
-                            <option value="OpenCode">OpenCode</option>
-                          </optgroup>
-                          <optgroup label="Flagship · Netherite sword">
-                            <option value="Claude">Claude Opus</option>
-                            <option value="Gemini">Gemini Pro</option>
-                            <option value="OpenAI">OpenAI 6.1 Sol</option>
-                            <option value="OpenAI|6.2 Sol Medium">OpenAI 6.2 Sol Medium</option>
-                          </optgroup>
-                        </select>
-                      </label>
-                      <label className={effectSelect}>Reasoning level
-                        <select value={reasoning} onChange={event => setReasoning(event.target.value)} className={selectClass}>
-                          {['Low', 'Medium', 'High'].map(level => <option key={level}>{level}</option>)}
-                        </select>
-                      </label>
-                      <label className={effectSelect}>Preview activity
-                        <select value={activity} onChange={event => setActivity(event.target.value)} className={selectClass}>
-                          {['Idle', 'Reasoning', 'Coding', 'Approval', 'Error', 'Background'].map(state => <option key={state}>{state}</option>)}
-                        </select>
-                      </label>
+                      <div className={effectSelect}><span aria-hidden="true">Main thread model</span>
+                        <GlideSelect label="Main thread model" value={parent} onChange={setParent} options={minecraftModelOptions} className="w-full" triggerClassName="w-full" />
+                      </div>
+                      <div className={effectSelect}><span aria-hidden="true">Reasoning level</span>
+                        <GlideSelect label="Reasoning level" value={reasoning} onChange={setReasoning} className="w-full" triggerClassName="w-full"
+                          options={['Low', 'Medium', 'High'].map(level => ({ value: level, label: level }))} />
+                      </div>
+                      <div className={effectSelect}><span aria-hidden="true">Preview activity</span>
+                        <GlideSelect label="Preview activity" value={activity} onChange={setActivity} className="w-full" triggerClassName="w-full"
+                          options={['Idle', 'Reasoning', 'Coding', 'Approval', 'Error', 'Background'].map(state => ({ value: state, label: state }))} />
+                      </div>
                     </div>}
                     {slug === 'dark-texture' && (
                       <RangeField name="grain-strength" label="Grain strength" value={values['grain-strength']} onChange={updateValue} />
