@@ -202,7 +202,8 @@ async function main() {
     assert.equal((await page.locator('.studio-viewport').boundingBox()).width, page.viewportSize().width);
     await page.keyboard.press('Escape');
     await page.locator('[data-immersive]').waitFor({ state: 'detached' });
-    assert.equal((await page.locator('.studio-viewport').boundingBox()).width, editorWidth);
+    // Leaving browser fullscreen resizes the window, so wait for the editor layout to come back.
+    await page.waitForFunction(width => Math.round(document.querySelector('.studio-viewport').getBoundingClientRect().width) === Math.round(width), editorWidth, { timeout: 5000 });
     const legacyAccounts = [
       ['143933715', 'Virar Fast'],
       ['160257872', 'Minecraft'],
