@@ -39,7 +39,7 @@ const P = {
     claude: { low: '#fde3d6', mid: '#f8b998', high: '#f08a5d', glow: '#ffd2bd', tentacle: '#f2a27e', arm: '#f6c3a8', ink: '#5a2410' },
     openai: { low: '#f1f2f3', mid: '#d3d7da', high: '#aab0b6', glow: '#ffffff', tentacle: '#c3c8cd', arm: '#dfe2e5', ink: '#22262a' },
     gemini: { low: '#e1eefa', mid: '#c4dcf3', high: '#9cc6ee', glow: '#d7ebff', tentacle: '#7fb3e3', arm: '#b7d5f1', ink: '#163f69' },
-    opencode: { low: '#3a3470', mid: '#51479a', high: '#7466c4', glow: '#eae4ff', tentacle: '#a194ee', arm: '#5f54ad', ink: '#f2eeff' },
+    opencode: { low: '#5f54ad', mid: '#7466c4', high: '#9b8cf0', glow: '#eae4ff', tentacle: '#b2a6f5', arm: '#6f63c0', ink: '#f6f3ff' },
   },
   balloon: {
     claude: { a: '#e8694a', b: '#fff1e6', shine: '#fff8f3', ink: '#3a2420', rope: '#c49a88', basket: '#8e5a3e', flame: '#f6b14a' },
@@ -336,7 +336,9 @@ function renderSprites(P) {
           const wx = ((cx % cols) + cols) % cols;
           if (d > w * 0.55) { put(wx, cy, hash(cx, cy) < 0.5 ? '.' : ':', pal.shade); continue; }
           const under = cy >= y + 0.5;
-          put(wx, cy, under ? '=' : '.:'[Math.floor(hash(cx, cy) * 2)], pal.shade, under ? pal.shade : pal.cloud);
+          // Without tiles (at sunset) the core is a denser weave of glyphs.
+          if (pal.airy) put(wx, cy, under ? '=' : '+:*'[Math.floor(hash(cx, cy) * 3)], under ? pal.shade : pal.cloud);
+          else put(wx, cy, under ? '=' : '.:'[Math.floor(hash(cx, cy) * 2)], pal.shade, under ? pal.shade : pal.cloud);
         }
       });
     }, { scale, gap: 0, alpha }).url;
@@ -424,7 +426,7 @@ function renderSprites(P) {
   out.pollenLight = scatter(32, 32, 8, fly(['#d7c65f', '#f3c84b', '#b9cde0']), 11);
   out.padsDark = pads({ pad: '#24483a', padDark: '#1d3c30', padInk: '#6aa58a', lotus: '#ece6ff', red: '#b8577a' });
   out.padsLight = pads({ pad: '#a9d1b8', padDark: '#8cc1a0', padInk: '#4f8a6a', lotus: '#ffffff', red: '#e2554a' });
-  out.cloudsSunset = clouds({ cloud: '#6a3050', shade: '#8a4a5e' }, 1, 0.45);
+  out.cloudsSunset = clouds({ cloud: '#d98a8e', shade: '#9a5068', airy: true }, 1, 0.7);
   out.cloudsDay = clouds({ cloud: '#ffffff', shade: '#d6e4f1' });
   out.moon = moon();
   out.sunSunset = sun(false);
