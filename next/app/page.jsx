@@ -10,6 +10,25 @@ import { AsciiField } from './components/ascii-field';
 import { Reveal, RevealItem } from './components/reveal';
 import { button, cn, container, eyebrow } from './lib/cn';
 
+const socialTitle = 'Themes for T3 Code';
+const socialDescription = 'Swimming koi, falling snow, roaming mobs. Preview every theme live and make it your own.';
+const socialImage = {
+  url: '/previews/koi-pond.webp',
+  width: 1280,
+  height: 741,
+  alt: 'Koi fish swimming around the T3 Code chat composer',
+};
+
+export const metadata = {
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website', url: '/', title: socialTitle, description: socialDescription, images: [socialImage],
+  },
+  twitter: {
+    card: 'summary_large_image', title: socialTitle, description: socialDescription, images: [socialImage],
+  },
+};
+
 const steps = [
   { glyph: Download04Icon, title: 'Download', body: 'Grab the JSON for any theme, or tune it in the studio and download your version.' },
   { glyph: FileCodeIcon, title: 'Import', body: <>In T3 Code, open <MenuPath items={['Settings', 'Appearance']} /> and choose <b className="font-medium text-ink">Import a file</b>.</> },

@@ -22,6 +22,7 @@ const departure = localFont({
 });
 
 export const metadata = {
+  metadataBase: new URL('https://t3code-themes.vercel.app'),
   title: { default: 'Themes for T3 Code', template: '%s · T3 Code themes' },
   description: 'Browse, customize, and download animated and static themes for T3 Code.',
   icons: { icon: [{ url: '/brand/mark.svg', type: 'image/svg+xml' }, { url: '/brand/mark-32.png', sizes: '32x32' }], apple: '/brand/mark-180.png' },

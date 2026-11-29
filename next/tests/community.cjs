@@ -48,13 +48,68 @@ async function main() {
         return type.startsWith('webgl') ? null : getContext.call(this, type, ...args);
       };
     });
-    await fallbackPage.goto(site);
+    let loadScripts;
+    const scriptsReady = new Promise(resolve => { loadScripts = resolve; });
+    await fallbackPage.route('**/_next/static/**/*.js', async route => {
+      await scriptsReady;
+      await route.continue();
+    });
+    await fallbackPage.goto(site, { waitUntil: 'commit' });
+    const fallbackSearch = fallbackPage.getByRole('searchbox', { name: 'Search themes' });
+    try {
+      await fallbackSearch.fill('Minecraft Retro');
+    } finally {
+      loadScripts();
+    }
+    await fallbackPage.getByRole('article', { name: 'Minecraft Retro', exact: true }).waitFor();
+    await fallbackSearch.clear();
+    const gallery = fallbackPage.locator('#themes');
+    await gallery.getByRole('button', { name: /^Sign in with GitHub to like / }).and(fallbackPage.locator('button:enabled')).waitFor();
+    const selected = gallery.getByRole('article').getByRole('heading');
+    const firstTheme = await selected.textContent();
+    await gallery.getByRole('button', { name: 'Next theme', exact: true }).click();
+    assert.notEqual(await selected.textContent(), firstTheme);
+    await gallery.getByRole('button', { name: 'Previous theme', exact: true }).click();
+    assert.equal(await selected.textContent(), firstTheme);
     await showTheme(fallbackPage, 'Minecraft Retro');
     const fallbackCard = fallbackPage.getByRole('button').filter({ has: fallbackPage.getByRole('img', { name: 'Minecraft Retro theme preview', exact: true }) });
     await fallbackCard.click();
     await fallbackPage.waitForURL(new URL('/minecraft-retro', site).href);
     assert.deepEqual(fallbackErrors, [], 'The gallery works without WebGL');
     await fallbackPage.close();
+
+    const rankingPage = await browser.newPage({ reducedMotion: 'reduce' });
+    await rankingPage.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        return type === 'webgl2' ? null : getContext.call(this, type, ...args);
+      };
+    });
+    await signInAsTestUser(rankingPage, '900000005');
+    await rankingPage.route('**/api/theme-stats', async route => {
+      const response = await route.fetch();
+      const stats = await response.json();
+      const saved = route.request().method() === 'POST';
+      stats['koi-pond'] = { likes: 100, downloads: 1, liked: false };
+      stats.minecraft = { likes: 10, downloads: 1, liked: !saved };
+      stats['minecraft-retro'] = { likes: saved ? 10 : 11, downloads: 1, liked: !saved };
+      await route.fulfill({ response, json: stats });
+    });
+    await rankingPage.goto(site);
+    await rankingPage.getByRole('button', { name: 'Like Koi pond', exact: true }).getByText('100', { exact: true }).waitFor();
+    await rankingPage.getByRole('img', { name: 'Minecraft Retro theme preview', exact: true }).locator('..').focus();
+    const rankedLike = rankingPage.getByRole('button', { name: 'Like Minecraft Retro', exact: true });
+    await rankedLike.and(rankingPage.locator('[aria-pressed="true"]')).waitFor();
+    const rankChange = rankingPage.waitForResponse(response =>
+      response.url().endsWith('/api/theme-stats') && response.request().method() === 'POST');
+    let navigated = false;
+    rankingPage.on('framenavigated', frame => { if (frame === rankingPage.mainFrame()) navigated = true; });
+    await rankedLike.click();
+    assert.ok((await rankChange).ok());
+    await rankedLike.and(rankingPage.locator('[aria-pressed="false"]:not([aria-disabled="true"])')).waitFor({ timeout: 2000 });
+    assert.equal(navigated, false, 'Voting must leave the gallery page in place');
+    await rankingPage.close();
+
     const page = await browser.newPage();
     // Reproduce the production report where an iframe stylesheet failed to load.
     await page.route('**/preview.css', route => route.abort());
@@ -70,6 +125,20 @@ async function main() {
     assert.deepEqual(layout, { top: 0, fits: true, footer: 'none' });
     await page.goto(site);
     const statsURL = new URL('/api/theme-stats', site);
+    const statsResponse = await page.request.get(statsURL.href);
+    assert.equal(statsResponse.headers()['cache-control'], 'private, no-store');
+    assert.equal(statsResponse.headers()['x-content-type-options'], 'nosniff');
+    assert.match(statsResponse.headers()['content-security-policy'], /frame-ancestors 'none'/);
+    const wrongType = await page.request.post(statsURL.href, {
+      headers: { Origin: statsURL.origin, 'Content-Type': 'text/plain' },
+      data: 'Theme statistics API request',
+    });
+    assert.equal(wrongType.status(), 415);
+    const tooLarge = await page.request.post(statsURL.href, {
+      headers: { Origin: statsURL.origin },
+      data: { slug: 'x'.repeat(1024), liked: true },
+    });
+    assert.equal(tooLarge.status(), 413);
     const rejected = await page.request.post(statsURL.href, {
       headers: { Origin: statsURL.origin, Cookie: 'theme-visitor=00000000-0000-4000-8000-000000000000' },
       data: { slug: 'minecraft-retro', liked: true, githubId: '900000001' },
@@ -131,9 +200,14 @@ async function main() {
     await retro.locator('button[aria-label="Like Minecraft Retro"]:enabled[aria-pressed="true"]').waitFor();
     await otherLike.and(otherVisitor.locator('button:enabled')).waitFor();
     assert.equal((await otherLike.textContent()).trim(), String(Number(startingLikes) + 1));
+    await otherVisitor.route('https://github.com/login/oauth/authorize?**', route => route.fulfill({ body: 'GitHub OAuth screen' }));
+    const gallerySignIn = otherVisitor.waitForRequest(request => request.url().endsWith('/api/auth/signin/github') && request.method() === 'POST');
+    await otherLike.click();
+    const callbackUrl = new URLSearchParams((await gallerySignIn).postData()).get('callbackUrl');
+    assert.equal(callbackUrl, '/?theme=minecraft-retro#themes');
+    await otherVisitor.waitForURL('https://github.com/login/oauth/authorize?**');
     await signInAsTestUser(otherVisitor);
-    await otherVisitor.reload();
-    await showTheme(otherVisitor, 'Minecraft Retro');
+    await otherVisitor.goto(new URL(callbackUrl, site).href);
     await otherVisitor.getByRole('button', { name: 'Like Minecraft Retro', pressed: true }).waitFor();
     await otherVisitor.close();
     const savedUnlike = page.waitForResponse(response => response.request().method() === 'POST' && response.url() === statsURL.href);
@@ -150,6 +224,12 @@ async function main() {
 
     const download = retro.getByRole('link', { name: 'Download Minecraft Retro JSON' });
     const before = Number(await download.locator('.download-count').textContent());
+    const head = await page.request.head(new URL('/api/theme-download/minecraft-retro', site).href);
+    assert.ok(head.ok());
+    assert.match(head.headers()['content-disposition'], /minecraft-retro\.json/);
+    assert.equal((await head.body()).length, 0);
+    const afterHead = await (await page.request.get(statsURL.href)).json();
+    assert.equal(afterHead['minecraft-retro'].downloads, before);
     const pending = page.waitForEvent('download');
     await download.click();
     const file = await pending;

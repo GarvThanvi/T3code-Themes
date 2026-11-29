@@ -32,7 +32,7 @@ export default async function MyThemes() {
         <h1 className="mt-2 text-[36px] font-semibold leading-[1.05] tracking-[-0.045em] sm:text-[48px]">My themes</h1>
         <p className="mt-3 text-base text-muted">{session ? 'Your published themes in the collection.' : 'Sign in with GitHub to see your themes.'}</p>
       </header>
-      {!!catalog.length && <ThemeGallery catalog={catalog} />}
+      {!!catalog.length && <section id="themes" aria-label="Published themes"><ThemeGallery catalog={catalog} /></section>}
       {session && !catalog.length && (
         <p className="rounded-2xl border border-dashed border-line-strong px-6 py-14 text-center text-sm text-muted">You haven’t published a theme yet.</p>
       )}

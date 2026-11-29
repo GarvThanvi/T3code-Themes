@@ -1,23 +1,22 @@
 import { getCatalog } from '../../lib/catalog';
 import { githubSession, githubSubmissionToken } from '../../lib/github-auth';
 import { GitHubRequestError, githubRequest, openThemePullRequest } from '../../lib/github-theme-pr';
+import { isSameOrigin, JSONRequestError, readJSON } from '../../lib/json-request';
 import { githubLoginPattern, prepareThemePackage, submissionMaxBytes } from '../../lib/theme-format.mjs';
 
 const failure = (error, status, details = {}) => Response.json({ error, ...details }, { status });
 
 export async function POST(request) {
-  if (request.headers.get('origin') !== new URL(request.url).origin) return failure('Invalid request origin.', 403);
+  if (!isSameOrigin(request)) return failure('Invalid request origin.', 403);
   const session = await githubSession();
   if (!session) return failure('Sign in with GitHub to submit a theme.', 401);
 
   let fields;
   try {
-    const input = await request.text();
-    if (Buffer.byteLength(input) > submissionMaxBytes * 2) return failure('Theme packages must fit within 250 KB.', 413);
-    fields = JSON.parse(input);
+    fields = await readJSON(request, submissionMaxBytes * 2, 'Theme packages must fit within 250 KB.');
     prepareThemePackage(fields, { name: 'Contributor', github: 'contributor', githubId: session.githubId });
   } catch (error) {
-    return failure(error instanceof SyntaxError ? 'Send a valid theme submission.' : error.message, 400);
+    return failure(error.message, error instanceof JSONRequestError ? error.status : 400);
   }
 
   const token = await githubSubmissionToken(request);
