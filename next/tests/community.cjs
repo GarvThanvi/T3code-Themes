@@ -199,7 +199,10 @@ async function main() {
     // Full preview covers the window; Esc brings the editor back.
     await page.getByRole('button', { name: 'Full preview', exact: true }).click();
     await page.locator('[data-immersive]').evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
-    assert.equal((await page.locator('.studio-viewport').boundingBox()).width, page.viewportSize().width);
+    // Native fullscreen can resize the browser beyond Playwright's configured viewport.
+    await page.waitForFunction(() => (
+      document.querySelector('[data-immersive] .studio-viewport')?.getBoundingClientRect().width === window.innerWidth
+    ), null, { timeout: 5000 });
     await page.keyboard.press('Escape');
     await page.locator('[data-immersive]').waitFor({ state: 'detached' });
     // Leaving browser fullscreen resizes the window, so wait for the editor layout to come back.
