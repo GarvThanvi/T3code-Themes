@@ -1,43 +1,70 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import Image from 'next/image';
 import Link from 'next/link';
-import { SiteNavigation } from './components/site-controls';
+import localFont from 'next/font/local';
+import { Geist } from 'next/font/google';
+import { HeaderShell, SiteNavigation } from './components/site-controls';
 import { PreviewStylesProvider } from './components/preview-styles';
+import { appearanceScript } from './components/theme-toggle';
+import { SiteFooter } from './components/site-footer';
+import { SmoothScroll } from './components/smooth-scroll';
 import { githubSignInAvailable } from './lib/github-auth';
+import { cn, container } from './lib/cn';
 import './globals.css';
+
+const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' });
+
+// Departure Mono by Helena Zhang, SIL Open Font License 1.1.
+const departure = localFont({
+  src: '../public/assets/departure-mono.woff2',
+  variable: '--font-departure',
+  display: 'swap',
+});
 
 export const metadata = {
   title: { default: 'Themes for T3 Code', template: '%s · T3 Code themes' },
   description: 'Browse, customize, and download animated and static themes for T3 Code.',
-  icons: { icon: '/assets/mark.svg' },
+  icons: { icon: [{ url: '/brand/mark.svg', type: 'image/svg+xml' }, { url: '/brand/mark-32.png', sizes: '32x32' }], apple: '/brand/mark-180.png' },
 };
 
 export const viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#fafafa' },
+    { media: '(prefers-color-scheme: light)', color: '#0a0a0a' },
     { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
   ],
 };
 
+function Wordmark() {
+  return (
+    <Link href="/" className="group inline-flex h-11 items-center gap-2.5 rounded-lg font-display text-[15px] font-semibold tracking-[-0.02em]">
+      <img src="/brand/mark.svg" alt="" width={28} height={28}
+        className="size-7 rounded-[8px] shadow-[0_0_0_1px_var(--line)] transition-transform duration-500 ease-out-strong group-hover:rotate-90 group-active:scale-95" />
+      <span>T3 Code <span className="font-mono text-[13px] font-normal tracking-normal text-muted">themes</span></span>
+    </Link>
+  );
+}
+
 export default async function RootLayout({ children }) {
   const previewCss = await readFile(join(process.cwd(), 'app', 'preview-frame.css'), 'utf8');
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className={cn(geist.variable, departure.variable)}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: appearanceScript }} />
+      </head>
       <body>
-        <a className="skip-link" href="#main">Skip to content</a>
-        <header className="site-header wrap">
-          <Link className="wordmark" href="/">
-            <Image src="/assets/mark.svg" width={26} height={26} alt="" unoptimized />
-            <span>T3 Code themes</span>
-          </Link>
-          <SiteNavigation githubSignInAvailable={githubSignInAvailable} />
-        </header>
+        <a href="#main"
+          className="fixed left-3 top-3 z-50 -translate-y-[200%] rounded-lg bg-ink px-3 py-2 text-sm font-medium text-bg transition-transform focus:translate-y-0">
+          Skip to content
+        </a>
+        <HeaderShell>
+          <div className={cn(container, '[body:has(.studio)_&]:max-w-[1480px] flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 sm:h-16 sm:flex-nowrap sm:py-0')}>
+            <Wordmark />
+            <SiteNavigation githubSignInAvailable={githubSignInAvailable} />
+          </div>
+        </HeaderShell>
         <PreviewStylesProvider css={previewCss}>{children}</PreviewStylesProvider>
-        <footer className="site-footer wrap">
-          <p>Made by <a className="text-link" href="https://russel.is-a.dev">Russel</a></p>
-          <a className="text-link" href="https://github.com/wrestle-R/T3code-Themes">Source on GitHub <span aria-hidden="true">↗</span></a>
-        </footer>
+        <SiteFooter />
+        <SmoothScroll />
       </body>
     </html>
   );

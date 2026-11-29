@@ -1,164 +1,230 @@
-:root {
-  color-scheme: light;
-  font: 14px/1.5 system-ui, sans-serif;
-  --muted: #5d5d5d;
-  --composer: #fcfcfc;
-  --border: #d4d4d4;
+/*
+ * A faithful stand-in for the T3 Code web app, used inside the preview iframe.
+ * Structure, data attributes, sizes and the color-variable layer follow
+ * apps/web in github.com/pingdotgg/t3code (MIT, T3 Tools Inc.): the theme
+ * roles arrive as --app-theme-* and map to the same semantic variables the
+ * app uses, so theme CSS written for T3 Code renders the same way here.
+ */
+html[data-theme-id] {
+  --background: var(--app-theme-canvas);
+  --app-chrome-background: var(--app-theme-chrome);
+  --toolbar-background: var(--app-theme-toolbar);
+  --toolbar-foreground: var(--app-theme-toolbar-foreground);
+  --toolbar-border: var(--app-theme-toolbar-border);
+  --surface-raised: var(--app-theme-surface-raised);
+  --foreground: var(--app-theme-text);
+  --card: var(--app-theme-surface);
+  --popover: var(--app-theme-surface-overlay);
+  --primary: var(--app-theme-message-action);
+  --primary-foreground: var(--app-theme-message-action-foreground);
+  --muted: var(--app-theme-muted);
+  --muted-foreground: var(--app-theme-muted-foreground);
+  --placeholder: var(--app-theme-placeholder);
+  --accent: var(--app-theme-accent-surface);
+  --accent-foreground: var(--app-theme-accent-surface-foreground);
+  --message-surface: var(--app-theme-message-surface);
+  --message-foreground: var(--app-theme-message-foreground);
+  --message-action: var(--app-theme-message-action);
+  --message-action-foreground: var(--app-theme-message-action-foreground);
+  --border: var(--app-theme-border);
+  --input: var(--app-theme-input);
+  --ring: var(--app-theme-focus);
+  --info: #3b82f6;
+  --sidebar: var(--app-theme-sidebar);
+  --sidebar-foreground: var(--app-theme-sidebar-foreground);
+  --sidebar-muted-foreground: var(--app-theme-sidebar-muted-foreground);
+  --sidebar-row-hover: var(--app-theme-sidebar-row-hover);
+  --sidebar-row-active: var(--app-theme-sidebar-row-active);
+  --sidebar-row-selected: var(--app-theme-sidebar-row-selected);
+  --sidebar-border: var(--app-theme-sidebar-border);
+  --code-background: var(--app-theme-code-background);
+  /* Older names some gallery themes read. */
+  --canvas: var(--background);
+  --text: var(--foreground);
+  --composer: var(--surface-raised);
+  --message: var(--message-surface);
+  --message-ink: var(--message-foreground);
 }
-:root.dark {
-  color-scheme: dark;
-  --muted: #aaa;
-  --composer: #202020;
-  --border: #383838;
-}
+:root { color-scheme: light; --chat-content-max-width: 46rem; --workspace-topbar-height: 52px; }
+:root.dark { color-scheme: dark; --info: #60a5fa; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--canvas); color: var(--text); }
-.preview-workspace { position: relative; }
-.demo {
-  width: 100%; height: 100dvh; overflow: hidden;
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
+h1, h2, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; }
+
+/* Shell: sidebar + inset. */
+.preview-shell { display: grid; grid-template-columns: 16rem minmax(0, 1fr); width: 100%; height: 100dvh; }
+.preview-rail {
+  position: relative; z-index: 1; min-width: 0; background: var(--sidebar); color: var(--sidebar-foreground);
+  border-right: 1px solid color-mix(in srgb, var(--sidebar-foreground) 10%, transparent);
+}
+:root.dark .preview-rail { border-right-color: color-mix(in srgb, var(--sidebar-foreground) 8%, transparent); }
+.preview-sidebar-inner { display: flex; flex-direction: column; height: 100%; padding: 0 8px; font-size: 14px; }
+.preview-app { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 6px; flex: none; }
+.preview-app strong { font-weight: 600; font-size: 14px; flex: 1; }
+.preview-app svg { color: var(--sidebar-muted-foreground); }
+.preview-app-mark { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--sidebar-foreground); color: var(--sidebar); font-size: 10px; font-weight: 700; letter-spacing: -.02em; }
+.preview-shelf { display: block; padding: 12px 10px 6px; font-size: 12px; font-weight: 500; color: var(--sidebar-muted-foreground); }
+.preview-thread-list { display: grid; gap: 1px; }
+.preview-thread-card, .preview-thread-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 36px; padding: 0 10px;
+  border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.preview-thread-card { background: var(--sidebar-row-active); color: var(--sidebar-foreground); }
+.preview-thread-row { color: color-mix(in srgb, var(--sidebar-foreground) 80%, transparent); }
+.preview-thread-card .text-info-foreground { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--info); }
+
+.preview-workspace { position: relative; min-width: 0; height: 100dvh; background: var(--background); }
+.preview-column { position: relative; display: flex; flex-direction: column; height: 100%; }
+.preview-topline {
+  flex: none; height: var(--workspace-topbar-height); display: flex; align-items: center; padding: 0 12px;
+  background: var(--background); color: var(--muted-foreground); font-size: 14px; font-weight: 500;
+}
+.preview-topline ol { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.preview-topline li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.preview-topline h2 { font-size: 14px; font-weight: 500; color: var(--foreground); overflow: hidden; text-overflow: ellipsis; }
+.preview-crumb-sep { opacity: .5; }
+
+/* Canvas: the conversation, with the composer layered on top. */
+.preview-canvas { position: relative; flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.preview-canvas > * { grid-area: 1 / 1; min-height: 0; }
+.preview-workspace:not(.preview-shell *) .preview-canvas { height: 100dvh; }
+.demo { position: relative; height: 100%; overflow: hidden; }
+.chat-canvas { position: relative; width: 100%; height: 100%; }
+.messages-timeline-scroll {
+  /* Pinned to the newest message, like the app's timeline. */
+  display: flex; flex-direction: column-reverse;
+  height: 100%; overflow: auto; padding: 16px 12px 170px; scrollbar-width: none;
+}
+.chat-content-lane { max-width: var(--chat-content-max-width); margin-inline: auto; }
+.preview-user-row { padding-bottom: 16px; }
+.preview-user-group { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+[data-user-message-bubble] {
+  max-width: 80%; border-radius: 16px; padding: 12px; background: var(--message-surface); color: var(--message-foreground);
+}
+.preview-assistant-row { padding: 2px 4px 16px; }
+.chat-markdown { font-size: 14px; line-height: 1.625; color: color-mix(in srgb, var(--foreground) 90%, transparent); }
+.user-message-markdown { color: inherit; }
+
+/* Subagent group: a full-width timeline row. */
+.preview-event-row { padding-bottom: 8px; }
+.studio-group button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 13px 8px 0; color: var(--muted-foreground); opacity: .55;
+}
+.studio-group button.is-active { color: var(--foreground); opacity: 1; }
+.subagent-avatars { display: flex; flex: none; }
+.subagent-avatar {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; margin-left: -6px; border-radius: 50%;
+  background: var(--muted); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); box-shadow: 0 0 0 2px var(--background);
+  color: var(--foreground);
+}
+.subagent-avatar:first-child { margin-left: 0; }
+.subagent-avatar svg { width: 14px; height: 14px; }
+.subagent-label { display: grid; min-width: 0; flex: 1; }
+.subagent-title { font-size: 12px; font-weight: 600; }
+.subagent-status { font-size: 10px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.subagent-status.text-info { color: var(--info); }
+.subagent-time { font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.subagent-chevron { color: var(--muted-foreground); transform: rotate(180deg); }
+
+/* Composer layer: covers the pane; on a new thread the card's top sits ~80px above the middle. */
 .preview-composer {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding-bottom: min(6vh, 28px);
+  position: relative; z-index: 1; display: grid; grid-template-rows: max(0px, calc(50% - 5rem)) auto; align-content: start;
   pointer-events: none;
 }
-.new-thread { width: min(77%, 422px); }
-h1 { margin: 0 0 12px; font-size: 15px; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
-.composer { border: 1px solid var(--border); border-radius: 9px; padding: 12px 12px 9px; background: var(--composer); color: var(--muted); font-size: 12px; }
-.composer-tools, .checkout { display: flex; align-items: center; gap: 10px; }
-.composer-tools { margin-top: 16px; font-size: 11px; }
-.composer-tools [data-chat-provider-model-picker] { margin-left: auto; color: var(--text); }
-.composer-tools .submit { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 5px; background: var(--border); color: var(--text); }
-.checkout { gap: 5px; margin: 8px 0 0; font-size: 11px; color: var(--muted); }
-:root[data-paused] .demo::before,
-:root[data-paused] .demo::after,
-:root[data-paused] [data-chat-composer-main-surface]::before,
-:root[data-paused] [data-chat-composer-main-surface]::after { animation-play-state: paused !important; }
-.chat-canvas { position: relative; width: 100%; height: 100%; }
-[data-preview-conversation] .preview-composer { align-items: end; padding-bottom: 16px; }
-.preview-messages { width: min(77%, 422px); margin-inline: auto; font-size: 12px; color: var(--text); }
-.preview-messages [data-user-message-bubble] { background: var(--composer); padding: 10px 12px; border-radius: 8px; }
-.preview-messages [data-timeline-row-kind="assistant"] { padding: 4px 12px; }
-:root[data-paused] [data-assistant-citation-viewport]::before,
-:root[data-paused] [data-assistant-citation-viewport]::after { animation-play-state: paused !important; }
-.demo:has([data-subagent-group]) + .preview-composer .new-thread { transform: translateY(-12px); }
-[data-subagent-group].studio-group {
-  position: absolute;
-  bottom: 4%;
-  left: 50%;
-  transform: translateX(-50%);
+[data-preview-conversation] .preview-composer { grid-template-rows: 1fr auto; }
+.chat-composer-lane { padding: 0 12px 12px; }
+.new-thread { position: relative; width: 100%; max-width: var(--chat-content-max-width); margin-inline: auto; }
+.preview-hero {
+  position: absolute; bottom: 100%; left: 0; right: 0; padding-bottom: 16px; text-align: center;
+  font-size: 24px; font-weight: 400; letter-spacing: -.025em; line-height: 1.2; color: var(--foreground);
 }
-.studio-group button {
-  font: inherit;
-  font-size: 12px;
-  color: inherit;
-  white-space: nowrap;
-  background: var(--composer);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 5px 12px;
+.composer {
+  position: relative; border-radius: 16px; color: var(--foreground);
+  background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
 }
-.demo:has([data-subagent-group]) + .preview-composer :is(h1, .checkout) {
-  text-shadow: 0 0 4px var(--canvas), 0 0 8px var(--canvas);
+:root.dark .composer { backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: none; }
+[data-chat-composer-surface] { position: relative; border-radius: inherit; }
+[data-chat-composer-surface]::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  border: 1px solid var(--toolbar-border);
+}
+:root.dark [data-chat-composer-surface]::after {
+  border-color: color-mix(in srgb, var(--input) 30%, var(--background));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
+}
+.composer-body { padding: 14px 16px 8px; min-height: 52px; font-size: 14px; color: var(--placeholder, var(--muted-foreground)); }
+.composer-tools { display: flex; align-items: center; gap: 8px; padding: 0 8px 8px; }
+.composer-attach { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--muted-foreground); }
+.composer-actions { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+[data-chat-composer-controls] { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.composer-picker {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: 8px; min-width: 0;
+  font-size: 14px; font-weight: 500; color: color-mix(in srgb, var(--foreground) 80%, transparent); white-space: nowrap;
+}
+.composer-picker [data-chat-provider-model-picker-icon] { display: inline-flex; flex: none; }
+.composer-picker [data-chat-provider-model-picker-label] { overflow: hidden; text-overflow: ellipsis; }
+.submit {
+  display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 999px;
+  background: var(--message-action); color: var(--message-action-foreground);
+}
+.checkout {
+  display: flex; align-items: center; gap: 4px; padding: 8px 8px 0; font-size: 12px;
+  color: color-mix(in srgb, var(--foreground) 70%, transparent);
+}
+:root.dark .checkout { color: var(--muted-foreground); }
+.checkout > span { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px; border-radius: 6px; }
+.context-branch { margin-left: auto; }
+[data-preview-conversation] .checkout:not([data-preview-scene="minecraft"] *) { display: none; }
+
+.preview-details { display: none; }
+@media (min-width: 1080px) {
+  .preview-details {
+    display: grid; gap: 8px; position: absolute; z-index: 2; top: 60px; right: 12px; padding: 12px; min-width: 150px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; color: var(--muted-foreground); font-size: 12px;
+  }
+  .preview-details span { display: flex; align-items: center; gap: 6px; }
+  .preview-details strong { color: var(--foreground); font-weight: 600; }
 }
 
-@media (max-height: 300px) {
-  .composer-tools { margin-top: 12px; }
+@media (min-width: 640px) {
+  .preview-topline { padding: 0 20px; }
+  .messages-timeline-scroll, .chat-composer-lane { padding-inline: 48px; }
+  .preview-hero { font-size: 30px; }
+  .composer-body { padding-top: 16px; }
+}
+@media (max-width: 640px) {
+  .preview-shell { grid-template-columns: minmax(0, 1fr); }
+  .preview-rail { display: none; }
+  .submit { width: 36px; height: 36px; }
 }
 
-[data-preview-scene="minecraft"] .preview-messages [data-user-message-bubble] { background: var(--message); border-radius: 2px; }
-[data-preview-scene="minecraft"] .composer-tools { gap: 6px; flex-wrap: wrap; }
-[data-preview-scene="minecraft"] .composer-tools [data-chat-provider-model-picker] { margin-left: 0; }
-[data-preview-scene="minecraft"] .composer-tools .submit { margin-left: auto; }
-[data-preview-scene="minecraft"] .mob-select {
-  pointer-events: auto;
-  min-height: 30px;
-  max-width: 100%;
-  border: 1px solid var(--border);
-  border-radius: 2px;
-  background: var(--composer);
-  color: var(--text);
-  font: inherit;
-}
-[data-preview-scene="minecraft"] .mob-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-[data-preview-scene="minecraft"] .checkout { justify-content: flex-start; }
-[data-preview-scene="minecraft"] .preview-branch { display: inline-flex; align-items: center; gap: 4px; padding-inline: 4px; }
-[data-preview-scene="minecraft"] .checkout .diff-counts { display: flex; margin-left: auto; gap: 6px; }
-[data-preview-scene="minecraft"] .checkout [data-mc-preview-status] { color: var(--mc-indicator-ink); }
-:root[data-paused] .preview-thread-card { animation-play-state: paused !important; }
-
-@media (max-width: 480px) {
-  [data-preview-scene="minecraft"] :is(.new-thread, .preview-messages) { width: calc(100% - 32px); }
-}
+/* The gallery card shows the canvas alone, scaled down from a desktop-sized frame. */
+.preview-workspace:not(.preview-shell *) .messages-timeline-scroll { padding-top: 24px; }
 
 :root[data-paused] #preview-root *, :root[data-paused] #preview-root *::before, :root[data-paused] #preview-root *::after {
   animation-play-state: paused !important;
 }
-.preview-shell { display: grid; grid-template-columns: clamp(134px, 21vw, 235px) minmax(0, 1fr); width: 100%; }
-.preview-rail {
-  position: relative; z-index: 1; padding: 16px 12px; border-right: 1px solid var(--sidebar-border, var(--border));
-  background: var(--sidebar, var(--composer)); color: var(--sidebar-muted, var(--muted)); font-size: 12px;
+
+/* Scene details the gallery themes were drawn against. */
+[data-preview-scene="minecraft"] .composer-tools { flex-wrap: wrap; }
+[data-preview-scene="minecraft"] .mob-select {
+  pointer-events: auto; min-height: 28px; max-width: 100%; border: 1px solid var(--border); border-radius: 2px;
+  background: var(--surface-raised); color: var(--foreground); font: inherit; font-size: 12px;
 }
-.preview-app { display: flex; align-items: center; gap: 8px; margin: 0 5px 28px; color: var(--sidebar-ink, var(--text)); }
-.preview-thread-card { display: grid; gap: 4px; margin-block: 8px; padding: 9px; border-radius: 5px; background: var(--sidebar-active, var(--border)); color: var(--sidebar-ink, var(--text)); }
-.sample-threads { display: grid; gap: 12px; padding: 8px; }
-.preview-topline {
-  position: absolute; z-index: 1; top: 0; left: 0; right: 0; height: 45px; display: flex; align-items: center; gap: 9px;
-  color: var(--chrome-ink, var(--muted)); background: var(--chrome, var(--composer)); border-bottom: 1px solid var(--chrome-border, var(--border)); padding: 0 14px; font-size: 12px;
-}
-.preview-topline strong { color: var(--chrome-ink, var(--text)); }
-.preview-shell .new-thread { width: min(78%, 640px); }
-.preview-shell h1 { font-size: clamp(19px, 3.4vw, 34px); margin-bottom: 18px; font-weight: 540; }
-.preview-shell .composer { min-height: 105px; padding: 16px; }
-.preview-shell .preview-messages { width: min(78%, 640px); padding: 66px 0 12px; height: calc(100% - 148px); overflow: auto; font-size: 14px; }
-.preview-shell .preview-messages [data-user-message-bubble] { width: fit-content; margin: 0 0 20px auto; background: var(--message, var(--composer)); color: var(--message-ink, var(--text)); }
-.preview-shell .preview-messages [data-timeline-row-kind="assistant"] p { margin: 0; }
-.preview-shell :is([data-preview-scene="minecraft"], [data-preview-scene="koi-pond"])[data-preview-conversation] {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  height: 100dvh;
-}
-.preview-shell :is([data-preview-scene="minecraft"], [data-preview-scene="koi-pond"])[data-preview-conversation] .demo { height: 100%; min-height: 0; }
-.preview-shell :is([data-preview-scene="minecraft"], [data-preview-scene="koi-pond"])[data-preview-conversation] .preview-composer {
-  position: relative;
-  inset: auto;
-}
-.preview-shell [data-preview-scene="minecraft"][data-preview-conversation] .preview-composer {
-  /* Reserve space above the composer for the buddy and its enchantment. */
-  padding-top: 76px;
-}
-.preview-shell [data-preview-scene="minecraft"] .preview-messages { height: 100%; padding-top: 58px; }
-.preview-shell .preview-messages:focus-visible { outline: 1px solid var(--accent, var(--muted)); outline-offset: -2px; }
-.preview-shell .submit { background: var(--accent, var(--border)); color: var(--accent-ink, var(--text)); }
-.preview-details { display: none; }
-.preview-shell [data-preview-conversation] .studio-group { top: auto; bottom: 145px; z-index: 1; }
-.preview-shell [data-preview-scene="koi-pond"][data-preview-conversation] .studio-group { bottom: 6px; }
-.preview-shell [data-preview-scene="koi-pond"][data-preview-conversation] .new-thread { transform: none; }
-.preview-shell [data-preview-scene="koi-pond"] .preview-messages { height: 100%; }
-.preview-shell [data-preview-scene="koi-pond"] .studio-group + .preview-messages { height: calc(100% - 40px); }
-.preview-shell [data-preview-scene="koi-pond"] .preview-messages [data-timeline-row-kind="assistant"] {
-  position: relative;
-  background: var(--canvas);
-  border-radius: 8px;
-}
+[data-preview-scene="minecraft"] .mob-select:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+[data-preview-scene="minecraft"] .preview-branch { display: inline-flex; align-items: center; gap: 4px; padding-inline: 4px; }
+[data-preview-scene="minecraft"] .checkout .diff-counts { display: flex; margin-left: auto; gap: 6px; }
+[data-preview-scene="minecraft"] .checkout [data-mc-preview-status] { color: var(--mc-indicator-ink); }
+/* Reserve room above the composer for the buddy and its enchantment. */
+[data-preview-scene="minecraft"] .messages-timeline-scroll { padding-bottom: 280px; }
 [data-preview-scene="minecraft-retro"] { --mc-content-width: 640px; }
-[data-preview-scene="minecraft-retro"] .studio-group { top: 53px; bottom: auto; }
-@media (min-width: 1080px) {
-  .preview-details { display: grid; gap: 8px; position: absolute; z-index: 2; top: 58px; right: 12px; padding: 11px; min-width: 135px; background: var(--overlay, var(--composer)); border: 1px solid var(--border); border-radius: 7px; color: var(--muted); font-size: 12px; }
-  .preview-details span { display: flex; align-items: center; gap: 6px; }
-  .preview-details strong { color: var(--text); }
-  .preview-shell:has(.preview-details) .preview-messages { width: min(62%, 640px); }
-}
-@media (max-width: 540px) {
-  .preview-shell { grid-template-columns: 43px minmax(0, 1fr); }
-  .preview-rail { padding-inline: 7px; }
-  .preview-rail :is(.sample-threads, [data-sidebar-row], .preview-app strong) { display: none; }
-  .preview-shell :is(.new-thread, .preview-messages) { width: calc(100% - 25px); }
-  .preview-shell .preview-messages { padding-top: 56px; }
-  .preview-shell .preview-messages [data-user-message-bubble] { margin-bottom: 12px; }
-  .preview-shell .composer { min-height: 80px; padding: 9px; }
-  .preview-shell .composer-tools { gap: 5px; }
-}

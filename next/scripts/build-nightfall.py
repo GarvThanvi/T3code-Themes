@@ -56,7 +56,7 @@ def render_assets():
         script = f"""
 const {{ chromium }} = require({json.dumps(str(ROOT / 'node_modules/playwright'))});
 (async () => {{
-  const browser = await chromium.launch({{ executablePath: '/opt/google/chrome/chrome' }});
+  const browser = await chromium.launch({{ executablePath: process.env.CHROME_PATH || undefined }});
   try {{
     const page = await browser.newPage();
     await page.goto({json.dumps(html_path.as_uri())});
@@ -79,37 +79,40 @@ const {{ chromium }} = require({json.dumps(str(ROOT / 'node_modules/playwright')
 
 
 def palette(dark):
+    # The Nightfall desktop app's settings palette (desktop/ui/settings.css).
     if dark:
-        canvas, ink, muted = '#101010', '#f6efe4', '#c2b6a8'
-        chrome, surface, raised, overlay = '#1b1917', '#1f1d1b', '#262320', '#2f2b27'
-        sidebar, message, border, code = '#141311', '#2c2824', '#4b4139', '#11100f'
-        accent, accent_ink, focus = '#f1bd75', '#21170a', '#f5cb8d'
-        action, action_ink = '#8b323f', '#fff6ed'
-        error, warning, update = '#f49b9b', '#f1bd75', '#96c39d'
+        canvas, ink, muted = '#191816', '#fff6e8', '#cbbfb0'
+        chrome, surface, raised, overlay = '#141311', '#1f1d1a', '#24211e', '#342a26'
+        sidebar, message, border, code = '#141311', '#332c27', '#51443c', '#141311'
+        accent, accent_ink, focus = '#f1bd75', '#21170a', '#f1bd75'
+        action, action_ink = '#752b38', '#fff6ed'
+        error, warning, update = '#ffb7b7', '#f1bd75', '#96c39d'
+        selected, selected_ink = '#54252c', '#ffe6df'
     else:
-        canvas, ink, muted = '#dde6ee', '#1f2933', '#4d5f6f'
-        chrome, surface, raised, overlay = '#e7edf3', '#f2f6f9', '#fbfdff', '#e3ebf2'
-        sidebar, message, border, code = '#e9eff5', '#e7eff5', '#a6b8c7', '#edf2f7'
-        accent, accent_ink, focus = '#2d6a4f', '#ffffff', '#2d6a4f'
-        action, action_ink = '#8b2c3b', '#fff9f5'
-        error, warning, update = '#9a2d3a', '#8a5514', '#2d6a4f'
+        canvas, ink, muted = '#fff8ec', '#382820', '#68574a'
+        chrome, surface, raised, overlay = '#f6ecdd', '#fffcf5', '#fffcf5', '#eee0cf'
+        sidebar, message, border, code = '#f6ecdd', '#f3e8d8', '#e4d2bd', '#f6ecdd'
+        accent, accent_ink, focus = '#8a4f0c', '#fff6ed', '#8a4f0c'
+        action, action_ink = '#762b38', '#fff6ed'
+        error, warning, update = '#8b2133', '#8a4f0c', '#367651'
+        selected, selected_ink = '#eed3d0', '#62232e'
     return {
         'canvas': canvas, 'text': ink, 'textMuted': muted, 'chrome': chrome,
         'toolbar': chrome, 'toolbarForeground': ink, 'toolbarBorder': border,
         'toolbarControl': raised, 'toolbarControlForeground': ink, 'toolbarControlHover': overlay,
         'sidebar': sidebar, 'sidebarForeground': ink, 'sidebarMutedForeground': muted,
-        'sidebarRowActive': overlay, 'sidebarRowSelected': overlay, 'sidebarRowHover': raised,
+        'sidebarRowActive': selected, 'sidebarRowSelected': selected, 'sidebarRowHover': overlay,
         'sidebarBorder': border, 'sidebarControlSurface': raised,
         'surface': surface, 'surfaceRaised': raised, 'surfaceOverlay': overlay,
         'messageSurface': message, 'messageForeground': ink,
         'accent': accent, 'accentForeground': accent_ink,
-        'accentSurface': overlay, 'accentSurfaceForeground': ink,
+        'accentSurface': selected, 'accentSurfaceForeground': selected_ink,
         'focus': focus, 'border': border,
         'codeBackground': code, 'codeForeground': ink,
         'input': raised, 'muted': overlay, 'mutedForeground': muted,
         'secondary': raised, 'secondaryForeground': ink, 'secondaryLabel': muted,
         'placeholder': muted, 'iconMuted': muted,
-        'messageAction': action, 'messageActionForeground': action_ink, 'messageActionHover': action,
+        'messageAction': action, 'messageActionForeground': action_ink, 'messageActionHover': '#903646' if dark else '#8e3443',
         'error': error, 'errorForeground': accent_ink, 'errorSurface': overlay,
         'warning': warning, 'warningForeground': accent_ink, 'warningSurface': overlay,
         'update': update, 'updateForeground': accent_ink, 'updateSurface': overlay,
@@ -153,6 +156,148 @@ def snowman_css():
     positions=['5% bottom','95% bottom','14% bottom','85% bottom','23% bottom','76% bottom','32% bottom','67% bottom','41% bottom']
     css+=target+'::after { content: ""; position: absolute; inset: auto 0 12px; height: 116px; pointer-events: none !important; z-index: 1; opacity: var(--nightfall-snowmen, 1); background-repeat: no-repeat; background-image: var(--nightfall-main),'+','.join(f'var(--nightfall-agent-{i},none)' for i in range(1,9))+'; background-size: clamp(28px,7vw,48px) auto,clamp(26px,6vw,42px) auto,clamp(27px,6.5vw,46px) auto,clamp(25px,6vw,40px) auto,clamp(26px,6vw,44px) auto,clamp(26px,6vw,42px) auto,clamp(27px,6.5vw,46px) auto,clamp(25px,6vw,40px) auto,clamp(26px,6vw,44px) auto; background-position: '+','.join(p.replace('bottom', f'calc(100% - {offset}px)') for p,offset in zip(positions,[4,18,29,2,12,34,1,19,32]))+'; }\n'
     return css
+
+
+RED, GOLD, SNOW, DARK, BROWN = '#c72938', '#f2ad45', '#f0f7ff', '#14332f', '#8f5730'
+
+
+def svg_url(svg):
+    from urllib.parse import quote
+    return 'url("data:image/svg+xml,' + quote(svg) + '")'
+
+
+def santa_svg():
+    """Santa's sleigh and three reindeer, after santa() in the desktop app's scene.rs."""
+    x, y = 60, 60
+    parts = [
+        f'<polyline points="{x-39},{y+28} {x-25},{y+34} {x+28},{y+34} {x+43},{y+23}" fill="none" stroke="{GOLD}" stroke-width="3" stroke-linecap="round"/>',
+        f'<polygon points="{x-35},{y+2} {x-24},{y+23} {x+26},{y+23} {x+38},{y-6} {x+24},{y+7}" fill="{RED}"/>',
+        f'<rect x="{x-31}" y="{y-12}" width="18" height="16" fill="#24755e"/><rect x="{x-23}" y="{y-12}" width="3" height="16" fill="{GOLD}"/>',
+        f'<ellipse cx="{x+8}" cy="{y-6}" rx="13" ry="17" fill="{RED}"/>',
+        f'<circle cx="{x+13}" cy="{y-24}" r="9" fill="#f7c49e"/>',
+        f'<polygon points="{x+6},{y-23} {x+23},{y-20} {x+13},{y-7}" fill="{SNOW}"/>',
+        f'<polygon points="{x+4},{y-29} {x+21},{y-30} {x+8},{y-46} {x-1},{y-39}" fill="{RED}"/>',
+        f'<circle cx="{x-1}" cy="{y-39}" r="3" fill="{SNOW}"/><line x1="{x+4}" y1="{y-29}" x2="{x+22}" y2="{y-29}" stroke="{SNOW}" stroke-width="3"/>',
+        f'<line x1="{x+22}" y1="{y-5}" x2="{x+180}" y2="{y-17}" stroke="{BROWN}" stroke-width="1" opacity=".9"/>',
+    ]
+    for i in range(3):
+        dx, dy = x + 70 + i * 49, y - 10 - i * 3
+        nose = RED if i == 2 else DARK
+        deer = [
+            f'<ellipse cx="{dx}" cy="{dy}" rx="17" ry="8" fill="{BROWN}"/>',
+            f'<line x1="{dx+11}" y1="{dy}" x2="{dx+20}" y2="{dy-19}" stroke="{BROWN}" stroke-width="7" stroke-linecap="round"/>',
+            f'<ellipse cx="{dx+23}" cy="{dy-20}" rx="8" ry="5" fill="{BROWN}"/><circle cx="{dx+30}" cy="{dy-20}" r="2" fill="{nose}"/>',
+        ]
+        for side in (-1, 1):
+            deer.append(f'<polyline points="{dx+side*10},{dy+3} {dx+side*13},{dy+14} {dx+side*19},{dy+17}" fill="none" stroke="{BROWN}" stroke-width="2.5" stroke-linecap="round"/>')
+        for a in (0, 6):
+            deer.append(f'<polyline points="{dx+20+a},{dy-24} {dx+17+a},{dy-37} {dx+11+a},{dy-40}" fill="none" stroke="{GOLD}" stroke-width="1.5"/><line x1="{dx+18+a}" y1="{dy-32}" x2="{dx+23+a}" y2="{dy-38}" stroke="{GOLD}" stroke-width="1.4"/>')
+        parts.append(f'<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0;0 3;0 0" dur="1.{2 + i}s" repeatCount="indefinite"/>{"".join(deer)}</g>')
+    for i in range(14):
+        parts.append(f'<circle cx="{x-45-i*7}" cy="{y+8+((i*37)%30)-15}" r="{1+((i*13)%7)/2.4:.1f}" fill="#fad475" opacity=".6"/>')
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 0 340 110">{"".join(parts)}</svg>'
+
+
+def moon_svg():
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><radialGradient id="g"><stop offset=".45" stop-color="#f6e7bf" stop-opacity=".35"/>'
+            '<stop offset="1" stop-color="#f6e7bf" stop-opacity="0"/></radialGradient></defs><circle cx="60" cy="60" r="60" fill="url(#g)"/>'
+            '<circle cx="60" cy="60" r="30" fill="#f4e4bb"/><circle cx="50" cy="52" r="6" fill="#e3cf9e"/><circle cx="70" cy="68" r="4" fill="#e3cf9e"/><circle cx="66" cy="47" r="2.5" fill="#e3cf9e"/></svg>')
+
+
+def tree_svg():
+    """A tree after tree() in scene.rs: trunk, three tiers, a star and baubles."""
+    x, y, parts = 40, 118, []
+    parts.append(f'<rect x="{x-4}" y="{y-20}" width="8" height="20" fill="#5c3824"/>')
+    for i, green in enumerate(('#17543d', '#175e3d', '#17683d')):
+        h, w = 32 + i * 19, 30 - i * 7
+        parts.append(f'<polygon points="{x-w},{y-(9+i*18)} {x},{y-(h+32)} {x+w},{y-(9+i*18)}" fill="{green}"/>')
+    parts.append(f'<polygon points="{x},{y-113} {x+2.4},{y-107} {x+7},{y-106} {x+3.5},{y-103} {x+4.5},{y-98} {x},{y-101} {x-4.5},{y-98} {x-3.5},{y-103} {x-7},{y-106} {x-2.4},{y-107}" fill="{GOLD}"/>')
+    for i in range(7):
+        yy, xx = 25 + i * 9, (-1 if i % 2 == 0 else 1) * (19 - i * 2)
+        parts.append(f'<circle cx="{x+xx}" cy="{y-yy}" r="2.5" fill="{(RED, GOLD, SNOW)[i % 3]}"/>')
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 120">{"".join(parts)}</svg>'
+
+
+def gift_svg(color):
+    """A gift after gift() in scene.rs."""
+    x, y = 20, 42
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 44"><rect x="{x-14}" y="{y-25}" width="28" height="25" fill="{color}"/>'
+            f'<rect x="{x-16}" y="{y-28}" width="32" height="6" fill="{color}"/><rect x="{x-2}" y="{y-28}" width="4" height="28" fill="{GOLD}"/>'
+            f'<rect x="{x-14}" y="{y-16}" width="28" height="3" fill="{GOLD}"/>'
+            f'<polyline points="{x},{y-28} {x-9},{y-38} {x-12},{y-32} {x},{y-28} {x+9},{y-38} {x+12},{y-32} {x},{y-28}" fill="none" stroke="{GOLD}" stroke-width="2" stroke-linejoin="round"/></svg>')
+
+
+def art_css():
+    from base64 import b64encode
+    jua = b64encode((ROOT / 'scripts/assets/nightfall/jua-subset.woff2').read_bytes()).decode()
+    host = '[data-workspace-area="conversation"]:not([data-side-chat-pane] *)'
+    target = host + ' > [data-assistant-citation-viewport]'
+    header = '[data-chat-header]:not([data-side-chat-pane] *)'
+    layers = 'var(--nightfall-sleigh), var(--nightfall-moon), var(--nightfall-tree), var(--nightfall-tree), var(--nightfall-gift-red), var(--nightfall-gift-green)'
+    still = 'calc(100% - 7%) 14px, 3% calc(100% - 10px), 97% calc(100% - 6px), 9% calc(100% - 8px), 91% calc(100% - 10px)'
+    return f"""
+/* Jua, the Nightfall app's display face (SIL Open Font License), for headings. */
+@font-face {{ font-family: "Nightfall Jua"; src: url("data:font/woff2;base64,{jua}") format("woff2"); font-display: swap; }}
+[data-chat-composer-stack] h1, {header} :is(h1, h2) {{ font-family: "Nightfall Jua", system-ui, sans-serif !important; font-weight: 400 !important; letter-spacing: 0 !important; }}
+
+/* Santa flies past the moon; trees and gifts stand along the bottom. */
+{host} {{
+  --nightfall-sleigh: {svg_url(santa_svg())};
+  --nightfall-moon: {svg_url(moon_svg())};
+  --nightfall-tree: {svg_url(tree_svg())};
+  --nightfall-gift-red: {svg_url(gift_svg(RED))};
+  --nightfall-gift-green: {svg_url(gift_svg('#24755e'))};
+}}
+{target}::before {{
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none !important;
+  background-image: {layers};
+  background-repeat: no-repeat;
+  background-size: 250px auto, 84px 84px, clamp(36px, 7vw, 56px) auto, clamp(30px, 6vw, 46px) auto, clamp(20px, 3.4vw, 28px) auto, clamp(18px, 3vw, 24px) auto;
+  background-position: -320px 70px, {still};
+  animation: t3-nightfall-sleigh var(--nightfall-sleigh-time, 34s) linear infinite;
+  animation-play-state: var(--theme-motion-state, running);
+}}
+@keyframes t3-nightfall-sleigh {{
+  0% {{ background-position: calc(100% + 320px) 62px, {still}; }}
+  40% {{ background-position: -320px 26px, {still}; }}
+  100% {{ background-position: -320px 26px, {still}; }}
+}}
+
+/* Click in the chat and the snowmen hop. */
+{target}::after {{ transition: translate .7s cubic-bezier(.32, .72, 0, 1); }}
+{host}:active > [data-assistant-citation-viewport]::after {{ translate: 0 -10px; transition: translate .16s cubic-bezier(.23, 1, .32, 1); }}
+
+/* Fairy lights along the chat header, like the app's title bar. */
+{header} {{ position: relative !important; }}
+{header}::after {{
+  content: "" !important;
+  position: absolute !important;
+  left: 12px !important;
+  right: 12px !important;
+  bottom: -12px !important;
+  height: 0 !important;
+  z-index: 30 !important;
+  pointer-events: none !important;
+  border-style: solid !important;
+  border-color: transparent !important;
+  border-width: 30px 54px 0 54px !important;
+  border-image-source: var(--nightfall-lights) !important;
+  border-image-slice: 60 108 0 108 !important;
+  border-image-width: 30px 54px 0 54px !important;
+  border-image-repeat: round !important;
+  filter: opacity(var(--nightfall-light-brightness, 1));
+  animation: t3-nightfall-glow 3.6s ease-in-out infinite -1.8s;
+  animation-play-state: var(--theme-motion-state, running);
+}}
+@media (prefers-reduced-motion: reduce) {{
+  {target}::before {{ animation: none !important; background-position: -320px 26px, {still}; }}
+  {header}::after {{ animation: none !important; }}
+}}
+"""
 
 
 def main():
@@ -259,6 +404,7 @@ def main():
 }}
 '''
     css += snowman_css()
+    css += art_css()
     dark, light = palette(True), palette(False)
     theme = {
         'version': 1,
@@ -271,7 +417,7 @@ def main():
         'variants': {'light': light},
         'css': css,
     }
-    assert len(css) < 96_000, f'CSS too long: {len(css)}'
+    assert len(css) < 99_000, f'CSS too long: {len(css)}'
     encoded = json.dumps(theme, indent=2) + '\n'
     DOWNLOAD.write_text(encoded)
     if INSTALLED.parent.exists():

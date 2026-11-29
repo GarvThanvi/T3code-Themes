@@ -471,8 +471,9 @@ async function testBlockworks(browser) {
       const aura = getComputedStyle(el, '::before');
       const decorationHeight = Math.max(parseFloat(icon.height), parseFloat(aura.height));
       const top = el.getBoundingClientRect().top - decorationHeight;
-      const timeline = el.ownerDocument.querySelector('.preview-messages');
-      return top - timeline.getBoundingClientRect().bottom;
+      // The timeline runs behind the composer, as in T3 Code, so clear its last row.
+      const rows = el.ownerDocument.querySelectorAll('.preview-messages [data-timeline-row-kind]');
+      return top - rows[rows.length - 1].getBoundingClientRect().bottom;
     });
     assert.ok(clearance > 0, `The buddy and its effects should clear the conversation at ${width}px, got ${clearance}px`);
   }
@@ -485,12 +486,20 @@ async function testBlockworks(browser) {
   await page.close();
 }
 
+// The gallery shows one theme at a time under its carousel; searching brings a theme to the front.
+async function showTheme(page, name, query = name) {
+  await page.getByRole('searchbox', { name: 'Search themes' }).fill(query);
+  const card = page.getByRole('article', { name, exact: true });
+  await card.waitFor();
+  return card;
+}
+
 async function testNightfall(browser) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(site);
-  const gallery = page.getByRole('article', { name: 'Nightfall' });
+  const gallery = await showTheme(page, 'Nightfall');
   const originalResponse = await page.request.get(new URL('/downloads/nightfall-christmas.json', site).href);
   assert.ok(originalResponse.ok());
   const original = await originalResponse.json();
@@ -560,7 +569,7 @@ async function testNightfall(browser) {
   await page.locator('.studio-viewport').scrollIntoViewIfNeeded();
   await frame.locator('html:not([data-paused])').waitFor({ state: 'attached', timeout: 5000 });
   const dark = await look();
-  assert.equal(dark.canvas, 'rgb(16, 16, 16)');
+  assert.equal(dark.canvas, 'rgb(25, 24, 22)');
   assert.equal(dark.backdropImage, 'none');
   assert.equal(dark.backdropBefore, '""');
   assert.equal(dark.backdropAfter, '""');
@@ -576,7 +585,7 @@ async function testNightfall(browser) {
   assert.equal(dark.state, 'running');
   await page.getByRole('radio', { name: 'Light', exact: true }).check();
   const light = await look();
-  assert.equal(light.canvas, 'rgb(221, 230, 238)');
+  assert.equal(light.canvas, 'rgb(255, 248, 236)');
   assert.notEqual(light.snowSource, dark.snowSource);
   await page.getByRole('switch', { name: 'Pause snow and lights' }).click();
   assert.equal((await look()).state, 'paused');
@@ -601,15 +610,17 @@ async function testNightfall(browser) {
     const defaultsPage = await browser.newPage();
   await defaultsPage.goto(site);
   assert.equal(await defaultsPage.getByRole('article', { name: 'Dark texture', exact: true }).count(), 0);
-  for (const name of ['Koi pond', 'Nightfall', 'Minecraft', 'Minecraft Retro']) {
-    const card = defaultsPage.getByRole('article', {name, exact: true});
-    const frame = card.frameLocator('iframe');
-    const expectedMode = ['Nightfall', 'Minecraft Retro'].includes(name) ? 'light' : 'dark';
-    assert.equal(await card.locator('.preview').getAttribute('data-preview-appearance'), expectedMode);
-    const picker = frame.locator('[data-chat-provider-model-picker]');
+  // The gallery shows captured previews; each theme's default model shows in its studio preview.
+  for (const [name, slug] of [['Koi pond', 'koi-pond'], ['Nightfall', 'nightfall-christmas'], ['Minecraft', 'minecraft'], ['Minecraft Retro', 'minecraft-retro']]) {
+    await showTheme(defaultsPage, name, name === 'Minecraft' ? 'Deepslate' : name);
+    await defaultsPage.goto(new URL('/' + slug, site).href);
+    const frame = defaultsPage.frameLocator('.studio-viewport iframe');
+    const picker = frame.locator('[data-chat-provider-model-picker-label]');
     await picker.waitFor();
-    assert.equal(await picker.textContent(), name === 'Koi pond' ? 'Opus 5.5 High' : '6.1 Sol High');
+    // The Minecraft studio also shows its reasoning control's level in the picker.
+    assert.equal(await picker.textContent(), name === 'Koi pond' ? 'Opus 5.5 High' : name === 'Minecraft' ? '6.1 Sol, Low' : '6.1 Sol High');
     if (name === 'Koi pond') assert.equal((await readPond(frame))[0].track, 't3-koi-claude');
+    await defaultsPage.goto(site);
   }
   await defaultsPage.close();
   await testNativeComposerGemini(browser);
