@@ -4,6 +4,7 @@ import { builtInThemes } from '../themes';
 import { validateSubmission, slugPattern, reservedSlugs } from './theme-format.mjs';
 
 const community = join(process.cwd(), 'community');
+let publishedCatalog;
 
 export async function communityTheme(slug) {
   if (!slugPattern.test(slug) || slug.length > 64 || reservedSlugs.has(slug)) return null;
@@ -24,11 +25,20 @@ export async function communityTheme(slug) {
   }
 }
 
-export async function getCatalog() {
+async function readCatalog() {
   const files = await readdir(community);
   const submissions = await Promise.all(files.filter(name => name.endsWith('.json')).sort().map(name => communityTheme(name.slice(0, -5))));
   const entries = [...builtInThemes, ...submissions.filter(Boolean).map(({ entry }) => entry)];
   return Promise.all(entries.map(async entry => ({ ...entry, image: await previewImage(entry.slug) })));
+}
+
+export function getCatalog() {
+  if (process.env.NODE_ENV !== 'production') return readCatalog();
+  // A production deployment's catalog files do not change after build.
+  return publishedCatalog ??= readCatalog().catch(error => {
+    publishedCatalog = undefined;
+    throw error;
+  });
 }
 
 // A captured screenshot when there is one (scripts/capture-previews.mjs), otherwise a generated card.

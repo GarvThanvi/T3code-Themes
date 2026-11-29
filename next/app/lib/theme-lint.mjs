@@ -1,4 +1,5 @@
 import { submissionMaxBytes, slugPattern } from './theme-format.mjs';
+import { validateThemeCSS } from './theme-css.mjs';
 import { THEME_COLOR_ROLES, toCanonicalThemeColor } from './t3-palette.mjs';
 
 const roles = new Set(THEME_COLOR_ROLES);
@@ -94,7 +95,13 @@ export function lintThemeJson(source) {
   if (theme.css !== undefined && typeof theme.css !== 'string') add('error', '"css" should be a string.', keyLine('css'));
   else if (typeof theme.css === 'string') {
     if (theme.css.length > 100_000) add('error', `The CSS is ${theme.css.length.toLocaleString()} characters. Keep it at or under 100,000.`, keyLine('css'));
-    if (/@import|url\((?!\s*["']?(?:data:|#))/i.test(theme.css)) add('error', 'CSS can’t load files. Embed assets as data: URLs.', keyLine('css'));
+    else {
+      try {
+        validateThemeCSS(theme.css);
+      } catch (error) {
+        add('error', error.message, keyLine('css'));
+      }
+    }
     if (!/@keyframes|animation|transition/i.test(theme.css)) add('warning', 'No animation found. Plain color-only themes are discouraged.', keyLine('css'));
   } else {
     add('warning', 'No CSS, so nothing moves. Plain color-only themes are discouraged.');

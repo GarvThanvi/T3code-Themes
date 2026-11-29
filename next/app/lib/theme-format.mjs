@@ -1,3 +1,5 @@
+import { validateThemeCSS } from './theme-css.mjs';
+
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const githubLoginPattern = /^[a-z\d](?:[a-z\d-]{0,38})$/i;
@@ -34,13 +36,14 @@ export function validateSubmission(submission, slug) {
   if (!object(submission) || !text(slug, 64) || !slugPattern.test(slug)) throw new Error('Use a lowercase theme slug.');
   const { author, description, tags, theme } = submission;
   if (!text(description, 180)) throw new Error('Add a description of up to 180 characters.');
-  if (!object(author) || !text(author.name, 80) || !githubLoginPattern.test(author.github || '')) {
+  if (!object(author) || !text(author.name, 80) || !text(author.github, 39) || !githubLoginPattern.test(author.github)) {
     throw new Error('Add an author name and GitHub username.');
   }
   if (author.githubId !== undefined && (typeof author.githubId !== 'string' || !/^\d{1,20}$/.test(author.githubId))) {
     throw new Error('Use a valid GitHub account ID.');
   }
-  if (author.website && (!text(author.website, 200) || !URL.canParse(author.website) || !['https:', 'http:'].includes(new URL(author.website).protocol))) {
+  if (author.website !== undefined && author.website !== '' &&
+      (!text(author.website, 200) || !URL.canParse(author.website) || !['https:', 'http:'].includes(new URL(author.website).protocol))) {
     throw new Error('Use an HTTP or HTTPS author website.');
   }
   if (!Array.isArray(tags) || tags.length < 1 || tags.length > 5 || !tags.every(tag => text(tag, 24)) ||
@@ -49,9 +52,7 @@ export function validateSubmission(submission, slug) {
   }
   const config = validateTheme(theme);
   if (config.id !== slug) throw new Error('The theme ID must match its filename.');
-  if (/@import\b/i.test(config.css) || [...config.css.matchAll(/\burl\s*\(\s*["']?([^)"']*)/gi)].some(([, url]) => !url.startsWith('data:'))) {
-    throw new Error('Embed CSS assets as data URLs.');
-  }
+  validateThemeCSS(config.css);
   return { author, description, tags, theme: config };
 }
 

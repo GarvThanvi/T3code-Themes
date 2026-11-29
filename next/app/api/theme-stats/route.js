@@ -1,40 +1,47 @@
 import { getCatalog } from '../../lib/catalog';
 import { githubLikeIdentity, githubSignInAvailable } from '../../lib/github-auth';
-import { countThemeDownload, readThemeStats, setThemeLike } from '../../lib/theme-stats';
+import { isSameOrigin, JSONRequestError, readJSON } from '../../lib/json-request';
+import { countThemeDownload, readThemeStats, saveThemeLike } from '../../lib/theme-stats';
 
 const unavailable = () => Response.json({ error: 'Theme statistics are temporarily unavailable.' }, { status: 503 });
 
-async function statistics(visitor) {
-  const slugs = (await getCatalog()).map(theme => theme.slug);
-  return Response.json(await readThemeStats(slugs, visitor), { headers: {
+function statistics(stats, visitor) {
+  return Response.json(stats, { headers: {
     'Cache-Control': 'private, no-store',
     'X-Theme-Likes-Auth': visitor ? 'signed-in' : githubSignInAvailable ? 'sign-in' : 'unavailable',
   } });
 }
 
+const getSlugs = async () => (await getCatalog()).map(theme => theme.slug);
+
 export async function GET() {
   try {
-    return await statistics(await githubLikeIdentity());
+    const [slugs, visitor] = await Promise.all([getSlugs(), githubLikeIdentity()]);
+    return statistics(await readThemeStats(slugs, visitor), visitor);
   } catch {
     return unavailable();
   }
 }
 
 export async function POST(request) {
-  if (request.headers.get('origin') !== new URL(request.url).origin) return new Response(null, { status: 403 });
-  const { slug, liked, download } = (await request.json().catch(() => null)) || {};
-  if (typeof liked !== 'boolean' && download !== true) return new Response(null, { status: 400 });
-  if (!(await getCatalog()).some(theme => theme.slug === slug)) return new Response(null, { status: 404 });
+  if (!isSameOrigin(request)) return new Response(null, { status: 403 });
   try {
-    if (typeof liked === 'boolean') {
+    const input = await readJSON(request, 1024, 'Theme statistics request is too large.');
+    const { slug, liked, download } = input ?? {};
+    const vote = typeof liked === 'boolean' && download === undefined;
+    const countDownload = liked === undefined && download === true;
+    if (typeof slug !== 'string' || (!vote && !countDownload)) return new Response(null, { status: 400 });
+    const slugs = await getSlugs();
+    if (!slugs.includes(slug)) return new Response(null, { status: 404 });
+    if (vote) {
       const visitor = await githubLikeIdentity();
       if (!visitor) return new Response(null, { status: 401 });
-      await setThemeLike(slug, visitor, liked);
-      return await statistics(visitor);
+      return statistics(await saveThemeLike(slugs, visitor, slug, liked), visitor);
     }
     await countThemeDownload(slug);
     return new Response(null, { status: 204 });
-  } catch {
+  } catch (error) {
+    if (error instanceof JSONRequestError) return new Response(null, { status: error.status });
     return unavailable();
   }
 }

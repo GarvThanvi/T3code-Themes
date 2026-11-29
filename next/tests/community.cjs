@@ -111,6 +111,20 @@ async function main() {
     assert.deepEqual(layout, { top: 0, fits: true, footer: 'none' });
     await page.goto(site);
     const statsURL = new URL('/api/theme-stats', site);
+    const statsResponse = await page.request.get(statsURL.href);
+    assert.equal(statsResponse.headers()['cache-control'], 'private, no-store');
+    assert.equal(statsResponse.headers()['x-content-type-options'], 'nosniff');
+    assert.match(statsResponse.headers()['content-security-policy'], /frame-ancestors 'none'/);
+    const wrongType = await page.request.post(statsURL.href, {
+      headers: { Origin: statsURL.origin, 'Content-Type': 'text/plain' },
+      data: 'Theme statistics API request',
+    });
+    assert.equal(wrongType.status(), 415);
+    const tooLarge = await page.request.post(statsURL.href, {
+      headers: { Origin: statsURL.origin },
+      data: { slug: 'x'.repeat(1024), liked: true },
+    });
+    assert.equal(tooLarge.status(), 413);
     const rejected = await page.request.post(statsURL.href, {
       headers: { Origin: statsURL.origin, Cookie: 'theme-visitor=00000000-0000-4000-8000-000000000000' },
       data: { slug: 'minecraft-retro', liked: true, githubId: '900000001' },
@@ -196,6 +210,12 @@ async function main() {
 
     const download = retro.getByRole('link', { name: 'Download Minecraft Retro JSON' });
     const before = Number(await download.locator('.download-count').textContent());
+    const head = await page.request.head(new URL('/api/theme-download/minecraft-retro', site).href);
+    assert.ok(head.ok());
+    assert.match(head.headers()['content-disposition'], /minecraft-retro\.json/);
+    assert.equal((await head.body()).length, 0);
+    const afterHead = await (await page.request.get(statsURL.href)).json();
+    assert.equal(afterHead['minecraft-retro'].downloads, before);
     const pending = page.waitForEvent('download');
     await download.click();
     const file = await pending;

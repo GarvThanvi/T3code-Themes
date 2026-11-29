@@ -29,7 +29,7 @@ async function redis({ url, token }, command) {
   return result;
 }
 
-function local(operation) {
+function local(operation, write = false) {
   const pending = (globalThis[localQueue] || Promise.resolve()).then(async () => {
     const saved = await readFile(store, 'utf8').then(JSON.parse).catch(error => {
       if (error.code !== 'ENOENT') throw error;
@@ -37,11 +37,13 @@ function local(operation) {
     });
     const stats = Object.assign(Object.create(null), saved);
     const result = operation(stats);
-    if (result !== undefined) return result;
-    await mkdir(directory, { recursive: true });
-    const temporary = store + '.' + randomUUID();
-    await writeFile(temporary, JSON.stringify(stats));
-    await rename(temporary, store);
+    if (write) {
+      await mkdir(directory, { recursive: true });
+      const temporary = store + '.' + randomUUID();
+      await writeFile(temporary, JSON.stringify(stats));
+      await rename(temporary, store);
+    }
+    return result;
   });
   globalThis[localQueue] = pending.catch(() => {});
   return pending;
@@ -52,10 +54,14 @@ function withStartingCounts(slug, likes, downloads, liked) {
   return { likes: startingCount + likes, downloads: startingCount + downloads, liked };
 }
 
-export async function readThemeStats(slugs, visitor) {
+async function snapshot(slugs, visitor, vote) {
   const credentials = redisCredentials();
   if (credentials) {
     const values = await redis(credentials, ['EVAL', `
+      local voteKey = tonumber(ARGV[2])
+      if voteKey then
+        redis.call(ARGV[3] == '1' and 'SADD' or 'SREM', KEYS[voteKey], ARGV[1])
+      end
       local values = {}
       for index = 1, #KEYS, 2 do
         table.insert(values, redis.call('SCARD', KEYS[index]))
@@ -63,24 +69,33 @@ export async function readThemeStats(slugs, visitor) {
         table.insert(values, ARGV[1] ~= '' and redis.call('SISMEMBER', KEYS[index], ARGV[1]) or 0)
       end
       return values
-    `, slugs.length * 2, ...slugs.flatMap(slug => [prefix + slug + ':likes', prefix + slug + ':downloads']), visitor ?? '']);
+    `, slugs.length * 2, ...slugs.flatMap(slug => [prefix + slug + ':likes', prefix + slug + ':downloads']),
+    visitor ?? '', vote ? slugs.indexOf(vote.slug) * 2 + 1 : '', vote?.liked ? '1' : '0']);
     return Object.fromEntries(slugs.map((slug, index) => [
       slug, withStartingCounts(slug, values[index * 3], values[index * 3 + 1], Boolean(values[index * 3 + 2])),
     ]));
   }
-  return local(stats => Object.fromEntries(slugs.map(slug => {
-    const item = stats[slug];
-    return [slug, withStartingCounts(slug, item?.likes.length ?? 0, item?.downloads ?? 0, Boolean(visitor && item?.likes.includes(visitor)))];
-  })));
+  return local(stats => {
+    if (vote) {
+      const item = stats[vote.slug] ??= { likes: [], downloads: 0 };
+      const likes = new Set(item.likes);
+      if (vote.liked) likes.add(visitor);
+      else likes.delete(visitor);
+      item.likes = [...likes];
+    }
+    return Object.fromEntries(slugs.map(slug => {
+      const item = stats[slug];
+      return [slug, withStartingCounts(slug, item?.likes.length ?? 0, item?.downloads ?? 0, Boolean(visitor && item?.likes.includes(visitor)))];
+    }));
+  }, Boolean(vote));
 }
 
-export async function setThemeLike(slug, visitor, liked) {
-  const credentials = redisCredentials();
-  if (credentials) return redis(credentials, [liked ? 'SADD' : 'SREM', prefix + slug + ':likes', visitor]);
-  return local(stats => {
-    const item = stats[slug] ??= { likes: [], downloads: 0 };
-    item.likes = liked ? [...new Set([...item.likes, visitor])] : item.likes.filter(id => id !== visitor);
-  });
+export function readThemeStats(slugs, visitor) {
+  return snapshot(slugs, visitor);
+}
+
+export function saveThemeLike(slugs, visitor, slug, liked) {
+  return snapshot(slugs, visitor, { slug, liked });
 }
 
 export async function countThemeDownload(slug) {
@@ -89,5 +104,5 @@ export async function countThemeDownload(slug) {
   return local(stats => {
     const item = stats[slug] ??= { likes: [], downloads: 0 };
     item.downloads++;
-  });
+  }, true);
 }
