@@ -111,7 +111,11 @@ export function ThemeGallery({ catalog }) {
   useEffect(() => {
     const slug = new URLSearchParams(window.location.search).get('theme');
     const theme = catalog.find(item => item.slug === slug);
-    if (!theme) return;
+    if (!theme) {
+      // The server-rendered input can receive text before React handles input events.
+      setQuery(searchRef.current?.value || '');
+      return;
+    }
     setReturnTheme(theme.slug);
     setQuery(theme.name);
   }, [catalog]);

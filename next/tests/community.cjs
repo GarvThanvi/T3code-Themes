@@ -48,7 +48,21 @@ async function main() {
         return type.startsWith('webgl') ? null : getContext.call(this, type, ...args);
       };
     });
-    await fallbackPage.goto(site);
+    let loadScripts;
+    const scriptsReady = new Promise(resolve => { loadScripts = resolve; });
+    await fallbackPage.route('**/_next/static/**/*.js', async route => {
+      await scriptsReady;
+      await route.continue();
+    });
+    await fallbackPage.goto(site, { waitUntil: 'commit' });
+    const fallbackSearch = fallbackPage.getByRole('searchbox', { name: 'Search themes' });
+    try {
+      await fallbackSearch.fill('Minecraft Retro');
+    } finally {
+      loadScripts();
+    }
+    await fallbackPage.getByRole('article', { name: 'Minecraft Retro', exact: true }).waitFor();
+    await fallbackSearch.clear();
     const gallery = fallbackPage.locator('#themes');
     await gallery.getByRole('button', { name: /^Sign in with GitHub to like / }).and(fallbackPage.locator('button:enabled')).waitFor();
     const selected = gallery.getByRole('article').getByRole('heading');
