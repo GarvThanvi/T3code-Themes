@@ -104,6 +104,10 @@ export function SubmitTheme({ session, canSignIn, intro }) {
         await new Promise(resolve => setTimeout(resolve, 1200));
         response = await send();
       }
+      if (response.status === 429) {
+        setError('Too many submission attempts. Wait a few minutes and try again.');
+        return;
+      }
       const result = await response.json();
       if (result.needsPermission) setPermissionRequired(true);
       else if (result.pullRequest) {

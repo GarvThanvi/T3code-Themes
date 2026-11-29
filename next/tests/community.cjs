@@ -170,21 +170,25 @@ async function main() {
     const like = retro.getByRole('button', { name: 'Like Minecraft Retro' });
     await retro.locator('button[aria-label="Like Minecraft Retro"]:enabled').waitFor();
     const startingLikes = (await like.textContent()).trim();
-    let finishLike;
-    const likeRequest = new Promise(resolve => { finishLike = resolve; });
     const statsPath = '**/api/theme-stats';
-    const rejectLike = async route => {
-      await likeRequest;
-      await route.fulfill({ status: 503 });
-    };
-    await page.route(statsPath, rejectLike, { times: 1 });
-    await like.click();
-    assert.equal(await like.getAttribute('aria-pressed'), 'true');
-    assert.equal((await like.textContent()).trim(), String(Number(startingLikes) + 1));
-    finishLike();
-    await page.getByRole('status').filter({ hasText: 'Could not save your like.' }).waitFor();
-    assert.equal(await like.getAttribute('aria-pressed'), 'false');
-    assert.equal((await like.textContent()).trim(), startingLikes);
+    for (const [status, message] of [
+      [503, 'Could not save your like.'],
+      [429, 'Too many like changes.'],
+    ]) {
+      let finishLike;
+      const likeRequest = new Promise(resolve => { finishLike = resolve; });
+      await page.route(statsPath, async route => {
+        await likeRequest;
+        await route.fulfill({ status });
+      }, { times: 1 });
+      await like.click();
+      assert.equal(await like.getAttribute('aria-pressed'), 'true');
+      assert.equal((await like.textContent()).trim(), String(Number(startingLikes) + 1));
+      finishLike();
+      await page.getByRole('status').filter({ hasText: message }).waitFor();
+      assert.equal(await like.getAttribute('aria-pressed'), 'false');
+      assert.equal((await like.textContent()).trim(), startingLikes);
+    }
 
     const savedLike = page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/api/theme-stats'));
     await like.click();

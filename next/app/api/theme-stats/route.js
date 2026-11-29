@@ -1,6 +1,7 @@
 import { getCatalog } from '../../lib/catalog';
 import { githubLikeIdentity, githubSignInAvailable } from '../../lib/github-auth';
 import { isSameOrigin, JSONRequestError, readJSON } from '../../lib/json-request';
+import { downloadClient, rateLimit } from '../../lib/rate-limit';
 import { countThemeDownload, readThemeStats, saveThemeLike } from '../../lib/theme-stats';
 
 const unavailable = () => Response.json({ error: 'Theme statistics are temporarily unavailable.' }, { status: 503 });
@@ -36,8 +37,12 @@ export async function POST(request) {
     if (vote) {
       const visitor = await githubLikeIdentity();
       if (!visitor) return new Response(null, { status: 401 });
+      const limited = await rateLimit('like', visitor);
+      if (limited) return limited;
       return statistics(await saveThemeLike(slugs, visitor, slug, liked), visitor);
     }
+    const limited = await rateLimit('download', downloadClient(request));
+    if (limited) return limited;
     await countThemeDownload(slug);
     return new Response(null, { status: 204 });
   } catch (error) {

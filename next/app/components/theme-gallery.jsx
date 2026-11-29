@@ -190,6 +190,11 @@ export function ThemeGallery({ catalog }) {
         setError('Your session expired. Sign in with GitHub to like themes.');
         return;
       }
+      if (response.status === 429) {
+        setStats(stats);
+        setError('Too many like changes. Wait a moment and try again.');
+        return;
+      }
       if (!response.ok) throw new Error();
       setStats(await response.json());
     } catch {
@@ -207,6 +212,11 @@ export function ThemeGallery({ catalog }) {
     if (previous) setStats({ ...stats, [slug]: { ...previous, downloads: previous.downloads + 1 } });
     try {
       const response = await fetch(event.currentTarget.href);
+      if (response.status === 429) {
+        if (previous) setStats(stats);
+        setError('Too many downloads. Wait a moment and try again.');
+        return;
+      }
       if (!response.ok) throw new Error();
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement('a');

@@ -2,6 +2,7 @@ import { getCatalog } from '../../lib/catalog';
 import { githubSession, githubSubmissionToken } from '../../lib/github-auth';
 import { GitHubRequestError, githubRequest, openThemePullRequest } from '../../lib/github-theme-pr';
 import { isSameOrigin, JSONRequestError, readJSON } from '../../lib/json-request';
+import { rateLimit } from '../../lib/rate-limit';
 import { githubLoginPattern, prepareThemePackage, submissionMaxBytes } from '../../lib/theme-format.mjs';
 
 const failure = (error, status, details = {}) => Response.json({ error, ...details }, { status });
@@ -10,6 +11,9 @@ export async function POST(request) {
   if (!isSameOrigin(request)) return failure('Invalid request origin.', 403);
   const session = await githubSession();
   if (!session) return failure('Sign in with GitHub to submit a theme.', 401);
+  const limited = await rateLimit('submission', 'github:' + session.githubId).catch(() =>
+    failure('Submissions are temporarily unavailable. Try again shortly.', 503));
+  if (limited) return limited;
 
   let fields;
   try {

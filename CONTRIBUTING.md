@@ -48,3 +48,5 @@ From `next/`, run `npm ci`, `npx playwright install chromium`, and `npm run buil
 The Vercel configuration enables automatic Git deployments on `main`. PR validation runs in GitHub Actions. If repository rules are enabled, use the applicable GitHub Actions job for PR validation.
 
 Shared likes and download counts on Vercel use a Redis REST endpoint configured with `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Local runs without Redis use an ignored file under `next/local-docs/`. Signed-in likes are tracked by GitHub account and download counts represent requests made through the gallery or editor.
+
+Vercel Firewall caps API requests at 180 per minute per IP and allows GET, HEAD, and OPTIONS on theme asset routes. Redis also allows 30 like changes per minute and eight submissions per five minutes per GitHub account, and 40 downloads per minute per IP. Download requests and studio download counts share that allowance. Rejected app requests get HTTP 429 with a `Retry-After` header. Theme files remain available if Redis is down.
