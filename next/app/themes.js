@@ -82,3 +82,19 @@ export const builtInThemes = galleryOrder.map((slug, index) => ({
   tags: tags[slug],
   galleryAppearance: index % 2 === 0 ? 'dark' : 'light',
 }));
+
+// Models offered by the preview's composer picker and the studio. A value is
+// a provider, or `Provider|Model` for a specific model (`models` names the default).
+export const models = { OpenAI: '6.1 Sol High', Claude: 'Opus 5.5 High', Gemini: 'Gemini Pro', OpenCode: 'OpenCode' };
+export const modelOptions = [
+  { group: 'OpenAI', options: [{ value: 'OpenAI', label: '6.1 Sol High' }, { value: 'OpenAI|6.1 Sol Medium', label: '6.1 Sol Medium' }] },
+  { group: 'Claude', options: [{ value: 'Claude', label: 'Opus 5.5 High' }, { value: 'Claude|Sonnet 5.5', label: 'Sonnet 5.5' }, { value: 'Claude|Haiku 5', label: 'Haiku 5' }] },
+  { group: 'Gemini', options: [{ value: 'Gemini', label: 'Gemini Pro' }, { value: 'Gemini|Gemini Flash', label: 'Gemini Flash' }] },
+  { group: 'OpenCode', options: [{ value: 'OpenCode', label: 'OpenCode' }] },
+];
+// Minecraft equips its buddy by model tier, so its list is grouped by tier.
+export const minecraftModelOptions = [
+  { group: 'Fast · Iron pickaxe', options: [{ value: 'Claude|Haiku 4.5', label: 'Claude Haiku 4.5' }, { value: 'Gemini|Flash', label: 'Gemini Flash' }] },
+  { group: 'Balanced · Diamond sword', options: [{ value: 'Claude|Sonnet 4.6', label: 'Claude Sonnet 4.6' }, { value: 'OpenAI|GPT-5', label: 'OpenAI GPT-5' }, { value: 'OpenCode', label: 'OpenCode' }] },
+  { group: 'Flagship · Netherite sword', options: [{ value: 'Claude', label: 'Claude Opus' }, { value: 'Gemini', label: 'Gemini Pro' }, { value: 'OpenAI', label: 'OpenAI 6.1 Sol' }, { value: 'OpenAI|6.2 Sol Medium', label: 'OpenAI 6.2 Sol Medium' }] },
+];
