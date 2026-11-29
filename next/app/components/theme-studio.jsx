@@ -17,7 +17,7 @@ import { ColorPicker, ColorPickerArea, ColorPickerContent, ColorPickerEyeDropper
 const agentLimit = 3;
 const backgrounds = [['dark', 'Dark base'], ['light', 'Light base']];
 
-function configureTheme(base, values, slug) {
+function configureTheme(base, values, slug, motionLabel) {
   if (slug === 'minecraft') {
     const overrides = [];
     if (Object.hasOwn(minecraftMobs, values.mob)) {
@@ -49,7 +49,7 @@ function configureTheme(base, values, slug) {
       :root.dark, :root:not(.dark) { --nightfall-ledge: var(${values.accumulation ? '--nightfall-snowy' : '--nightfall-bare'}); }\n`,
     };
   }
-  if (themes[slug]?.motionLabel) {
+  if (motionLabel && slug !== 'koi-pond' && slug !== 'dark-texture') {
     return values.still
       ? { ...base, css: base.css + '\n:root { --theme-motion-state: paused; }\n' }
       : base;
@@ -301,9 +301,12 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
   const isPond = slug === 'koi-pond';
   const isMinecraft = slug === 'minecraft';
   const hasBackgrounds = Boolean(theme.defaults.dark);
-  const hasAgents = isPond || slug === 'nightfall-christmas' || slug === 'minecraft-retro';
   const defaultParent = theme.previewProvider || 'OpenAI';
   const { config, error } = useTheme(theme.download, initialConfig);
+  // Any theme whose CSS reacts to subagents gets the Agents panel, and any theme
+  // that honors the shared motion switch gets a way to hold it still.
+  const hasAgents = isPond || slug === 'nightfall-christmas' || slug === 'minecraft-retro' || Boolean(config?.css?.includes('data-subagent-group'));
+  const motionLabel = theme.motionLabel || (config?.css?.includes('--theme-motion-state') ? 'Keep everything still' : null);
   const [editing, setEditing] = useState(true);
   const [panel, setPanel] = useState('colors');
   const [colorSearch, setColorSearch] = useState('');
@@ -323,7 +326,7 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
   const base = imported || config;
   const motionChanged = Object.entries(values).some(([key, value]) => theme.defaults[key] !== value);
   const sameTheme = !imported || imported.id === config?.id;
-  const configured = base && applyPalette(sameTheme && motionChanged ? configureTheme(base, values, slug) : base, palette);
+  const configured = base && applyPalette(sameTheme && motionChanged ? configureTheme(base, values, slug, motionLabel) : base, palette);
   const colors = previewColors(configured, appearance);
   const extraTokens = Object.keys(colors).filter(token => !Object.hasOwn(paletteFields, token)).sort();
   const search = colorSearch.toLowerCase().trim();
@@ -333,7 +336,7 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
       (token !== 'canvas' || !hasBackgrounds || !sameTheme) &&
       (!search || (group + ' ' + labelToken(token)).toLowerCase().includes(search)))])
     .filter(([, tokens]) => tokens.length > 0);
-  const hasEffects = sameTheme && Boolean(hasBackgrounds || theme.motionLabel);
+  const hasEffects = sameTheme && Boolean(hasBackgrounds || motionLabel);
   const showAgents = sameTheme && hasAgents;
   const panels = [['colors', 'Colors']];
   if (hasEffects) panels.push(['effects', isPond ? 'Fish' : 'Effects']);
@@ -590,8 +593,8 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
                         <SwitchField label="Santa flies past" checked={values.santa} onChange={v => updateValue('santa', v)} />
                       </fieldset>
                     </>}
-                    {theme.motionLabel && (
-                      <SwitchField label={theme.motionLabel} checked={Boolean(values.still)} onChange={checked => updateValue('still', checked)} disabled={!configured} />
+                    {motionLabel && (
+                      <SwitchField label={motionLabel} checked={Boolean(values.still)} onChange={checked => updateValue('still', checked)} disabled={!configured} />
                     )}
                     {isPond && (
                       <fieldset className={fieldsetClass}>
