@@ -52,7 +52,7 @@ export function CopyJson({ value, disabled }) {
   return (
     <>
       <motion.button type="button" disabled={disabled} onClick={copy} data-sound="off"
-        className={button({ className: 'rounded-full gap-1.5 duration-200 max-[500px]:px-2.5 max-[500px]:gap-1 max-[500px]:text-[12px] motion-reduce:active:scale-100 ' +
+        className={button({ className: 'gap-1.5 duration-200 max-[500px]:px-2.5 max-[500px]:gap-1 max-[500px]:text-[12px] motion-reduce:active:scale-100 ' +
           (copied ? 'border-accent/30 bg-accent-soft text-ink hover:not-disabled:border-accent/30 hover:not-disabled:bg-accent-soft' : '') })}
         whileTap={reduce ? undefined : { scale: 0.95 }} transition={SPRING_PRESS}>
         <span aria-hidden="true" className="relative size-4 shrink-0">
