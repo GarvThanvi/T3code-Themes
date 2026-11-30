@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { SessionProvider, signIn, signOut, useSession } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
 import { motion } from 'motion/react';
+import { SoundToggle } from './site-sound';
 import { ThemeToggle } from './theme-toggle';
 import { button, cn } from '../lib/cn';
 
@@ -77,6 +78,7 @@ function Navigation({ githubSignInAvailable }) {
           </button>
         )}
         <ThemeToggle />
+        <SoundToggle />
       </div>
     </>
   );

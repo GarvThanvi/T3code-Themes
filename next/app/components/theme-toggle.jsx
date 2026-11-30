@@ -1,8 +1,9 @@
 'use client';
 
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { useSiteSound } from './site-sound';
 import { button } from '../lib/cn';
 
 export const modeKey = 't3-themes-site-mode';
@@ -21,6 +22,8 @@ function readAppearance() {
  */
 export function ThemeToggle() {
   const [appearance, setAppearance] = useState(null);
+  const { play } = useSiteSound();
+  const reduce = useReducedMotion();
 
   function apply(next) {
     document.documentElement.dataset.appearance = next;
@@ -29,6 +32,7 @@ export function ThemeToggle() {
   }
 
   function toggle() {
+    void play('toggle');
     const next = readAppearance() === 'dark' ? 'light' : 'dark';
     const root = document.documentElement;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -51,12 +55,12 @@ export function ThemeToggle() {
 
   const dark = appearance !== 'light';
   return (
-    <button type="button" onClick={toggle}
+    <button type="button" onClick={toggle} data-sound="off"
       aria-label={dark ? 'Switch to light appearance' : 'Switch to dark appearance'}
       title="Switch appearance (D)"
       className={button({ variant: 'secondary', size: 'icon', className: 'rounded-full' })}>
       <motion.svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" initial={false}
-        animate={{ rotate: dark ? 0 : 180 }} transition={{ type: 'spring', duration: 0.7, bounce: 0.2 }}>
+        animate={{ rotate: dark ? 0 : 180 }} transition={reduce ? { duration: 0 } : { type: 'spring', duration: 0.7, bounce: 0.2 }}>
         <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
         <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" />
       </motion.svg>

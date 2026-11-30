@@ -11,6 +11,7 @@ import { GlideSelect } from './glide-select';
 import { previewThreads } from './preview-threads';
 import { AppearanceControl } from './ui';
 import { PreviewStyles } from './preview-styles';
+import { useSiteSound } from './site-sound';
 
 
 const icons = { Claude: 'text-[#d97757]', Gemini: 'text-[#5b87bf]' };
@@ -341,6 +342,7 @@ export function ThemePreview({ slug, theme = themes[slug], config, error, appear
   const [thread, setThread] = useState(studio && slug === 'virar-fast' ? previewThreads[0].id : 'new');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const preview = useRef(null);
+  const { listen } = useSiteSound();
   const iframe = useRef(null);
   const ready = Boolean(previewCss && config && frame);
   const viewport = useRef(null);
@@ -361,6 +363,11 @@ export function ThemePreview({ slug, theme = themes[slug], config, error, appear
 
   // The frame can finish loading before React hydrates the page.
   useEffect(attachLoadedFrame, []);
+
+  // clicks in the studio preview stay inside its iframe, so listen there too
+  useEffect(() => {
+    if (studio && frame) return listen(frame);
+  }, [frame, listen, studio]);
 
   useEffect(() => {
     if (!frame) return;
@@ -401,7 +408,7 @@ export function ThemePreview({ slug, theme = themes[slug], config, error, appear
           </span>}
         <div className="flex items-center gap-1.5">
         <AppearanceControl label={theme.name + ' preview appearance'} appearance={appearance} onChange={onAppearanceChange} disabled={!ready} compact={!studio} />
-        {immersive && <button type="button" onClick={onExitImmersive} title="Exit full preview (Esc)"
+        {immersive && <button type="button" onClick={onExitImmersive} data-sound="close" title="Exit full preview (Esc)"
           className="inline-flex h-9 items-center gap-1.5 rounded-[9px] border border-line bg-surface-2 px-2.5 text-xs font-medium text-ink transition-[border-color,transform] duration-150 hover:border-line-strong active:scale-[.97]">
           <Minimize2 size={13} aria-hidden="true" /> Exit
         </button>}

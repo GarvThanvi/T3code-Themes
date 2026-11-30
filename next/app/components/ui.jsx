@@ -6,6 +6,7 @@ import { Download04Icon, Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icon
 import { Icon as Glyph } from './glyph';
 import { motion } from 'motion/react';
 import { useId } from 'react';
+import { useSiteSound } from './site-sound';
 import { button, cn } from '../lib/cn';
 
 const appearances = [{ value: 'light', label: 'Light', glyph: Sun03Icon }, { value: 'dark', label: 'Dark', glyph: Moon02Icon }];
@@ -62,13 +63,14 @@ export function DownloadAction({ href, disabled, form }) {
 
 export function RangeField({ name, label, value, onChange, disabled, min = 0, max = 100, unit = '%' }) {
   const id = useId();
+  const { play } = useSiteSound();
   return (
     <div className="range-field grid grid-cols-[1fr_auto] items-center pt-2 text-[13px]">
       <span id={id} className="inline-flex items-center gap-2 text-ink-2">{label}</span>
       <output aria-hidden="true" className="font-mono text-xs tabular-nums text-muted">{value}{unit}</output>
       <Slider.Root
         className="range relative col-span-full flex h-8 w-full cursor-pointer touch-none select-none items-center data-[disabled]:cursor-default data-[disabled]:opacity-50"
-        min={min} max={max} value={[value]} disabled={disabled} onValueChange={([next]) => onChange(name, next)}
+        min={min} max={max} value={[value]} disabled={disabled} onValueChange={([next]) => onChange(name, next)} onValueCommit={() => void play('subtle')}
       >
         <Slider.Track className="relative h-1 flex-1 overflow-hidden rounded-full bg-surface-3">
           <Slider.Range className="absolute h-full rounded-full bg-ink" />

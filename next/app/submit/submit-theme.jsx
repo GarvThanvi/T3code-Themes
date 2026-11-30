@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowUpRight01Icon, GitPullRequestIcon } from '@hugeicons/core-free-icons';
+import { useSiteSound } from '../components/site-sound';
 import { Icon } from '../components/glyph';
 import { signIn } from 'next-auth/react';
 import { useEffect, useState } from 'react';
@@ -260,9 +261,12 @@ function JsonWorkbench() {
   const [tab, setTab] = useState('check');
   const [source, setSource] = useState('');
   const [copied, setCopied] = useState(false);
+  const { prepare, play } = useSiteSound();
   async function copy() {
+    prepare();
     try {
       await navigator.clipboard.writeText(template);
+      void play('success');
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {}
@@ -281,7 +285,7 @@ function JsonWorkbench() {
           ))}
         </div>
         {tab === 'example' && (
-          <button type="button" onClick={copy} className={button({ variant: 'ghost', size: 'sm', className: 'h-8 rounded-lg font-mono text-xs' })}>
+          <button type="button" onClick={copy} data-sound="off" className={button({ variant: 'ghost', size: 'sm', className: 'h-8 rounded-lg font-mono text-xs' })}>
             {copied ? 'Copied' : 'Copy'}
           </button>
         )}
