@@ -70,6 +70,78 @@ async function setSlider(slider, value) {
 
 const openPanel = (page, name) => page.getByRole('button', { name, exact: true }).click();
 
+async function testCopyAndSound(browser) {
+  const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+  await context.addInitScript(() => {
+    window.soundStarts = 0;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      window.soundStarts++;
+      return start.apply(this, args);
+    };
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto(new URL('/koi-pond', site).href);
+    const copy = page.getByRole('button', { name: 'Copy JSON', exact: true });
+    await copy.waitFor();
+    const actions = page.locator('.studio-header-actions').getByRole('button');
+    for (const [index, name] of ['Full preview', 'Copy JSON', 'Download JSON'].entries()) {
+      assert.ok(await actions.nth(index).and(page.getByRole('button', { name, exact: true })).isVisible());
+    }
+    const hex = page.getByRole('textbox', { name: 'Dark base hex' });
+    await hex.fill('#bad');
+    assert.ok(await copy.isDisabled());
+    await hex.fill('#243526');
+    const soundStarts = await page.evaluate(() => window.soundStarts);
+    await copy.press('Enter');
+    await page.getByRole('button', { name: 'Copied JSON', exact: true }).waitFor();
+    await page.getByText('Copied JSON to the clipboard.', { exact: true }).waitFor();
+    await page.waitForFunction(count => window.soundStarts > count, soundStarts);
+    assert.equal(await page.locator('#install:popover-open').count(), 0);
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
+    const download = await downloading;
+    assert.equal(copied, await readFile(await download.path(), 'utf8'));
+    assert.equal(JSON.parse(copied).canvas, '#243526');
+    await page.keyboard.press('Escape');
+    await copy.waitFor();
+
+    const mute = page.getByRole('button', { name: 'Mute sounds', exact: true });
+    await mute.click();
+    assert.equal(await mute.getAttribute('aria-pressed'), 'true');
+    await page.getByRole('link', { name: 'Submit', exact: true }).click();
+    await page.waitForURL('**/submit');
+    await page.reload();
+    await page.locator('button[aria-label="Mute sounds"][aria-pressed="true"]').waitFor();
+    const example = page.getByRole('tab', { name: 'Example package' });
+    await example.click();
+    assert.equal(await page.evaluate(() => window.soundStarts), 0);
+    await mute.press('Space');
+    await page.waitForFunction(() => window.soundStarts === 1);
+    await page.getByRole('tab', { name: 'Check your JSON' }).click();
+    await page.waitForFunction(() => window.soundStarts === 2);
+
+    await page.goto(new URL('/koi-pond', site).href);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 320, height: 740 });
+    await copy.click();
+    await page.getByRole('button', { name: 'Copied JSON', exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    assert.equal(await page.evaluate(() => window.soundStarts), 0);
+    await copy.waitFor();
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async () => { throw new Error('Clipboard blocked'); };
+    });
+    await copy.click();
+    await page.getByText('Could not copy JSON. Try downloading it instead.', { exact: true }).waitFor();
+    assert.ok(await copy.isVisible());
+  } finally {
+    await context.close();
+  }
+}
+
 async function testStudio(browser) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });
   const errors = [];
@@ -634,6 +706,7 @@ async function testNightfall(browser) {
   }
   await defaultsPage.close();
   await testNativeComposerGemini(browser);
+    await testCopyAndSound(browser);
     await testStudio(browser);
     await testStandaloneGemini(browser);
     await testBlockworks(browser);

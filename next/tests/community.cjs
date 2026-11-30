@@ -245,6 +245,8 @@ async function main() {
     const frame = page.frameLocator('.studio-viewport iframe');
     await frame.getByRole('heading', { name: 'What should we build?' }).waitFor();
     const editorWidth = (await page.locator('.studio-viewport').boundingBox()).width;
+    const sidebar = frame.getByRole('complementary', { name: 'Sample sidebar' });
+    const originalSidebar = await sidebar.evaluate(el => getComputedStyle(el).backgroundColor);
     await page.getByRole('searchbox', { name: 'Find a color' }).fill('sidebar background');
     await page.getByLabel('Sidebar background hex', { exact: true }).waitFor();
     assert.equal(await page.getByLabel('Main text hex', { exact: true }).count(), 0);
@@ -275,12 +277,8 @@ async function main() {
     assert.equal(json.variants.dark.text, '#facade');
     assert.equal(json.variants.light.sidebar, '#fedcba');
     await page.getByRole('button', { name: 'Reset' }).click();
-    await page.getByLabel('Import theme file').setInputFiles({ name: 'koi-pond.json', mimeType: 'application/json', buffer: bytes });
-    await page.getByText('Imported Koi pond.').waitFor();
-    assert.equal(await frame.getByRole('complementary', { name: 'Sample sidebar' }).evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(52, 86, 120)');
-    await page.getByLabel('Import theme file').setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
-    await page.getByText('Could not import that file.', { exact: false }).waitFor();
-    assert.equal(await frame.getByRole('complementary', { name: 'Sample sidebar' }).evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(52, 86, 120)');
+    assert.equal(await page.getByRole('button', { name: 'Import JSON', exact: true }).count(), 0);
+    assert.equal(await sidebar.evaluate(el => getComputedStyle(el).backgroundColor), originalSidebar);
 
     // Full preview covers the window; Esc brings the editor back.
     await page.getByRole('button', { name: 'Full preview', exact: true }).click();
@@ -391,7 +389,7 @@ async function main() {
         await preview.locator('html.dark').waitFor({ state: 'attached' });
       }
     }
-    console.log('Community gallery, shared local counts, preview palettes, import/export, and submission checks passed.');
+    console.log('Community gallery, shared local counts, preview palettes, JSON export, and submission checks passed.');
   } finally {
     await browser.close();
   }

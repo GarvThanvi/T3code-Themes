@@ -53,7 +53,7 @@ export function AppearanceControl({ label, appearance, onChange, disabled, compa
 
 export function DownloadAction({ href, disabled, form }) {
   const content = <><Glyph icon={Download04Icon} size={16} aria-hidden="true" /> Download JSON</>;
-  const className = button({ variant: 'primary', className: 'download max-[500px]:px-3 max-[500px]:text-[13px]' });
+  const className = button({ variant: 'primary', className: 'download max-[500px]:gap-1.5 max-[500px]:px-2.5 max-[500px]:text-[13px]' });
   return href ? (
     <a className={className} href={href} download>{content}</a>
   ) : (

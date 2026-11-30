@@ -1,7 +1,8 @@
 'use client';
 
-import { ArrowExpand01Icon, ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon, RotateLeft01Icon, Search01Icon, Upload04Icon } from '@hugeicons/core-free-icons';
+import { ArrowExpand01Icon, ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon, RotateLeft01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import Link from 'next/link';
+import { CopyJson } from './copy-json';
 import { MenuPath } from './menu-path';
 import { Icon } from './glyph';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -11,7 +12,6 @@ import { GlideSelect } from './glide-select';
 import { ThemePreview, useTheme } from './theme-preview';
 import { DownloadAction, RangeField, SwitchField } from './ui';
 import { previewColors } from '../lib/preview-colors';
-import { validateTheme } from '../lib/theme-format.mjs';
 import { button, cn, eyebrow } from '../lib/cn';
 import { ColorPicker, ColorPickerArea, ColorPickerContent, ColorPickerEyeDropper, ColorPickerHexInput, ColorPickerHue, ColorPickerSwatch, ColorPickerTrigger } from '@/components/motion/color-picker';
 
@@ -310,10 +310,7 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
   const stage = useRef(null);
   const [panel, setPanel] = useState('colors');
   const [colorSearch, setColorSearch] = useState('');
-  const [imported, setImported] = useState(null);
-  const [importStatus, setImportStatus] = useState('');
   const [palette, setPalette] = useState({ light: {}, dark: {} });
-  const fileInput = useRef(null);
   const editorScroll = useRef(null);
   const [values, setValues] = useState(theme.defaults);
   const [drafts, setDrafts] = useState({});
@@ -323,28 +320,25 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
   const [activity, setActivity] = useState('Idle');
   const [reasoning, setReasoning] = useState('Low');
   const running = agents.filter(agent => agent.running).length;
-  const base = imported || config;
   const motionChanged = Object.entries(values).some(([key, value]) => theme.defaults[key] !== value);
-  const sameTheme = !imported || imported.id === config?.id;
-  const configured = base && applyPalette(sameTheme && motionChanged ? configureTheme(base, values, slug, motionLabel) : base, palette);
+  const configured = config && applyPalette(motionChanged ? configureTheme(config, values, slug, motionLabel) : config, palette);
   const colors = previewColors(configured, appearance);
   const extraTokens = Object.keys(colors).filter(token => !Object.hasOwn(paletteFields, token)).sort();
   const search = colorSearch.toLowerCase().trim();
   const labelToken = token => paletteFields[token] || token.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, char => char.toUpperCase());
   const visibleGroups = Object.entries({ ...paletteGroups, 'Advanced colors': extraTokens })
     .map(([group, tokens]) => [group, tokens.filter(token =>
-      (token !== 'canvas' || !hasBackgrounds || !sameTheme) &&
+      (token !== 'canvas' || !hasBackgrounds) &&
       (!search || (group + ' ' + labelToken(token)).toLowerCase().includes(search)))])
     .filter(([, tokens]) => tokens.length > 0);
-  const hasEffects = sameTheme && Boolean(hasBackgrounds || motionLabel);
-  const showAgents = sameTheme && hasAgents;
+  const hasEffects = Boolean(hasBackgrounds || motionLabel);
   const panels = [['colors', 'Colors']];
   if (hasEffects) panels.push(['effects', isPond ? 'Fish' : 'Effects']);
-  if (showAgents) panels.push(['agents', 'Agents']);
+  if (hasAgents) panels.push(['agents', 'Agents']);
   const activePanel = panels.some(([id]) => id === panel) ? panel : 'colors';
-  const showBackgrounds = hasBackgrounds && sameTheme && (!search || ['background', 'light base', 'dark base'].some(label => label.includes(search)));
+  const showBackgrounds = hasBackgrounds && (!search || ['background', 'light base', 'dark base'].some(label => label.includes(search)));
   const invalid = Object.values(drafts).some(draft => draft != null && !/^#?[\da-f]{6}$/i.test(draft));
-  const canReset = imported || Object.keys(palette.dark).length || Object.keys(palette.light).length || invalid || values.still || agents.length > 0 || parent !== defaultParent
+  const canReset = Object.keys(palette.dark).length || Object.keys(palette.light).length || invalid || values.still || agents.length > 0 || parent !== defaultParent
     || activity !== 'Idle' || reasoning !== 'Low'
     || Object.entries(theme.defaults).some(([name, value]) => values[name] !== value);
 
@@ -412,24 +406,6 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
       }} onCommit={clearDraft} />;
   }
 
-  async function importTheme(event) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    try {
-      if (file.size > 250_000) throw new Error('Choose a theme JSON under 250 KB.');
-      const next = validateTheme(JSON.parse(await file.text()));
-      setImported(next);
-      setValues(theme.defaults);
-      setDrafts({});
-      setPalette({ light: {}, dark: {} });
-      setAppearance(next.appearance);
-      setImportStatus('Imported ' + next.name + '.');
-    } catch {
-      setImportStatus('Could not import that file. Choose a valid T3 Code theme JSON.');
-    }
-  }
-
   function spawn(provider) {
     setAgents(current => {
       const active = current.filter(agent => agent.running).length;
@@ -453,20 +429,21 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
     setAgents([]);
     setActivity('Idle');
     setReasoning('Low');
-    setImported(null);
     setPalette({ light: {}, dark: {} });
-    setImportStatus('');
     setColorSearch('');
     setAppearance(theme.appearance || 'dark');
   }
 
+  // copy and download read the same JSON, including the edits you just made
+  const exportJson = () => JSON.stringify(configured, null, 2) + '\n';
+
   function download(event) {
     event.preventDefault();
     if (!configured || invalid) return;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(configured, null, 2) + '\n'], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([exportJson()], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = (imported?.id || slug) + '.json';
+    link.download = slug + '.json';
     fetch('/api/theme-stats', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ slug, download: true }), keepalive: true }).catch(() => {});
     link.click();
@@ -491,15 +468,15 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
         '[--preview-height:max(310px,50svh)] max-[500px]:[--preview-height:max(302px,43svh)]')}>
       <header className="studio-intro flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-4 pt-4 min-[900px]:pb-3 min-[900px]:pt-3">
         <div className="min-w-0">
-          <Link href="/" className="group inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink">
+          <Link href="/" data-sound="back" className="group inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink">
             <Icon icon={ArrowLeft01Icon} size={13} className="transition-transform duration-200 ease-out-strong group-hover:-translate-x-0.5" /> Collection
           </Link>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.04em] sm:text-[30px]">{imported?.name || theme.name}</h1>
-            {!imported && theme.tags && <div className="flex flex-wrap gap-1">
+            <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.04em] sm:text-[30px]">{theme.name}</h1>
+            {theme.tags && <div className="flex flex-wrap gap-1">
               {theme.tags.map(tag => <span key={tag} className="rounded-md border border-line bg-surface-2 px-2 py-0.5 font-mono text-[11px] text-muted">{tag}</span>)}
             </div>}
-            {!imported && theme.author && <p className="theme-byline flex items-center gap-1.5 text-[13px] text-muted">
+            {theme.author && <p className="theme-byline flex items-center gap-1.5 text-[13px] text-muted">
             {theme.github && <img src={`https://github.com/${theme.github.split('github.com/')[1]}.png?size=40`} alt="" width={18} height={18} className="size-[18px] rounded-full border border-line bg-surface-2" />}
             By {theme.github ? <a href={theme.github} className="font-medium text-ink-2 underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current">{theme.author}</a> : theme.author}
             {theme.website && <> · <a href={theme.website} className="underline decoration-transparent underline-offset-4 hover:decoration-current">Website</a></>}
@@ -507,17 +484,19 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
           </div>
 
         </div>
-        <div className="studio-header-actions flex flex-wrap items-center gap-2">
-          <input type="file" accept=".json,application/json" ref={fileInput} onChange={importTheme} aria-label="Import theme file" hidden />
-          <button type="button" className={button({ className: 'open-theme max-[500px]:px-3 max-[500px]:text-[13px]' })} onClick={() => fileInput.current.click()}><Icon icon={Upload04Icon} size={15} /> Import JSON</button>
-          <button type="button" className={button({ className: 'open-theme max-[500px]:px-3 max-[500px]:text-[13px]' })} onClick={enterImmersive}>
+        <div className="studio-header-actions flex flex-wrap items-center gap-2 max-[500px]:w-full max-[500px]:gap-1.5">
+          <button type="button" className={button({ className: 'open-theme max-[500px]:gap-1.5 max-[500px]:px-2.5 max-[500px]:text-[13px]' })} onClick={enterImmersive} data-sound="open">
             <Icon icon={ArrowExpand01Icon} size={15} /> Full preview
           </button>
-          {base && <DownloadAction form="theme-settings" disabled={invalid} />}
+          {config && (
+            <div className="flex items-center gap-2 max-[500px]:gap-1.5 max-[420px]:basis-full">
+              <CopyJson value={exportJson} disabled={invalid} />
+              <DownloadAction form="theme-settings" disabled={invalid} />
+            </div>
+          )}
         </div>
       </header>
 
-      {importStatus && <p className="import-status mb-3 text-sm text-muted" role="status">{importStatus}</p>}
       <div className="studio-workspace grid items-start gap-4 min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:grid-cols-[minmax(0,1fr)_320px] min-[900px]:items-stretch">
         <section ref={stage} data-immersive={immersive || undefined}
           className={cn('studio-stage min-w-0 overflow-clip border bg-surface',
@@ -525,11 +504,11 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
               ? 'fixed inset-0 z-[80] flex flex-col rounded-none border-0 [--preview-height:calc(100dvh-46px)] animate-[immersive-in_.42s_cubic-bezier(.32,.72,0,1)]'
               : 'rounded-2xl border-line-strong shadow-[0_24px_60px_-30px_#000] min-[900px]:flex min-[900px]:min-h-0 min-[900px]:flex-col max-[899px]:sticky max-[899px]:top-[var(--header-h)] max-[899px]:z-[4]')}
           aria-label={theme.name + ' preview'}>
-          <ThemePreview slug={slug} theme={theme} config={configured} error={error && !imported} appearance={appearance} onAppearanceChange={setAppearance} studio
+          <ThemePreview slug={slug} theme={theme} config={configured} error={error} appearance={appearance} onAppearanceChange={setAppearance} studio
             parent={parent} onParentChange={setParent} modelChoices={isMinecraft ? minecraftModelOptions : modelOptions}
             immersive={immersive} onExitImmersive={exitImmersive} agents={agents} activity={activity} mob={values.mob}
             reasoning={isMinecraft ? reasoning : undefined}
-            onMobChange={isMinecraft && sameTheme ? mob => updateValue('mob', mob) : undefined} />
+            onMobChange={isMinecraft ? mob => updateValue('mob', mob) : undefined} />
         </section>
 
         <aside className="studio-sidebar flex min-w-0 flex-col overflow-clip rounded-2xl border border-line bg-surface min-[900px]:h-full min-[900px]:min-h-0"
@@ -547,10 +526,10 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
                 </button>
               ))}
             </div>
-            {base && <button className={button({ variant: 'ghost', size: 'icon', className: 'editor-reset size-8 rounded-lg [&:not(:disabled):active_svg]:-rotate-90 [&_svg]:transition-transform [&_svg]:duration-300' })} type="reset" form="theme-settings" disabled={!canReset} title="Reset theme" aria-label="Reset"><Icon icon={RotateLeft01Icon} size={14} aria-hidden="true" /></button>}
+            {config && <button className={button({ variant: 'ghost', size: 'icon', className: 'editor-reset size-8 rounded-lg [&:not(:disabled):active_svg]:-rotate-90 [&_svg]:transition-transform [&_svg]:duration-300' })} type="reset" form="theme-settings" disabled={!canReset} title="Reset theme" aria-label="Reset"><Icon icon={RotateLeft01Icon} size={14} aria-hidden="true" /></button>}
           </div>
           <div className="editor-scroll min-h-0 px-3.5 pb-5 pt-4 min-[900px]:flex-1 min-[900px]:overflow-auto min-[900px]:[scrollbar-gutter:stable] [scrollbar-width:thin]" ref={editorScroll}>
-            {error && !imported ? (
+            {error ? (
               <p className="studio-fallback mt-2 text-sm text-muted">Customization is unavailable. <a className={button({ size: 'sm', className: 'open-theme mt-3 flex w-fit' })} href={theme.download} download>Download original theme</a></p>
             ) : (
               <form id="theme-settings" onSubmit={download} onReset={reset}>
@@ -564,7 +543,7 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
                     </label>
                     {showBackgrounds && <PaletteGroup title="Background" key={search + ':background'} defaultOpen>
                       {backgrounds.map(([name, label]) => (
-                        <ColorField key={name} name={name} label={label} value={imported && !motionChanged ? swatchValue(imported.variants?.[name]?.canvas || (name === 'dark' && imported.canvas), values[name]) : values[name]} draft={drafts[name]} onSwatch={updateSwatch} onHex={updateHex} onCommit={clearDraft} />
+                        <ColorField key={name} name={name} label={label} value={values[name]} draft={drafts[name]} onSwatch={updateSwatch} onHex={updateHex} onCommit={clearDraft} />
                       ))}
                     </PaletteGroup>}
                     {visibleGroups.map(([group, tokens]) => (
@@ -623,13 +602,13 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
                 </fieldset>
               </form>
             )}
-            {showAgents && <div id="theme-agents" hidden={activePanel !== 'agents'}>
+            {hasAgents && <div id="theme-agents" hidden={activePanel !== 'agents'}>
               <SubagentTest parent={parent} setParent={setParent} agents={agents} running={running} spawn={spawn} finish={finish} disabled={!configured} />
             </div>}
           </div>
         </aside>
       </div>
-      <InstallInstructions name={imported?.name || theme.name} />
+      <InstallInstructions name={theme.name} />
     </main>
   );
 }
