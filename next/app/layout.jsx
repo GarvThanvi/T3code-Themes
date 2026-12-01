@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import Link from 'next/link';
+import { Analytics } from '@vercel/analytics/next';
 import localFont from 'next/font/local';
 import { Geist } from 'next/font/google';
 import { HeaderShell, SiteNavigation } from './components/site-controls';
@@ -68,6 +69,7 @@ export default async function RootLayout({ children }) {
           <PreviewStylesProvider css={previewCss}>{children}</PreviewStylesProvider>
           <SiteFooter />
           <SmoothScroll />
+          <Analytics />
         </SiteSoundProvider>
       </body>
     </html>
